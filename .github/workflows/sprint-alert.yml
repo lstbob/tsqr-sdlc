@@ -2,8 +2,8 @@ name: Sprint end alert
 
 on:
   schedule:
-    # Daily at 07:00 UTC. Adjust if you prefer a different local time.
-    - cron: "0 7 * * *"
+    # Daily at 05:17 UTC, an off-peak minute. Adjust if you prefer a different local time.
+    - cron: "17 5 * * *"
   workflow_dispatch:
     inputs:
       alert_days:
@@ -33,5 +33,6 @@ jobs:
       - name: Create or update sprint-end alert
         env:
           GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ISSUE_GH_TOKEN: ${{ github.token }}
           SPRINT_ALERT_DAYS: ${{ inputs.alert_days || '2' }}
         run: python3 scripts/sprint-alert
