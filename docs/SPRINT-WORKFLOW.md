@@ -309,7 +309,7 @@ What it does:
 
 ## 10. Sprint-end alerts
 
-The alert workflow runs daily at **07:00 UTC**. When a sprint ends within the alert window and still has open items, it creates or updates an issue in `lstbob/tsqr-sdlc`, assigned to `@lstbob`. GitHub's assignment notification sends the email.
+The alert workflow runs daily at **05:17 UTC**. When a sprint ends within the alert window and still has open items, it creates or updates an issue in `lstbob/tsqr-sdlc`, assigned to `@lstbob`. The workflow token (`github.token`) writes the issue, so the author is `github-actions[bot]`. GitHub sends the email for the assignment. When an existing alert changes, the bot also adds a comment, and GitHub sends the email for the comment. If the alert does not change, the workflow makes no write call.
 
 ### Local dry run
 
@@ -327,7 +327,7 @@ gh run view <run-id> --log
 
 ### Setup
 
-The workflow needs a repository secret named `PROJECT_TOKEN` containing a PAT with `project` and `repo` scopes:
+The workflow needs a repository secret named `PROJECT_TOKEN` containing a PAT with `project` and `repo` scopes. The script uses this token only for the project board queries:
 
 ```bash
 gh secret set PROJECT_TOKEN -R lstbob/tsqr-sdlc

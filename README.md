@@ -200,9 +200,9 @@ on an older branch without the test project are reported as `SKIP`.
 
 ## Sprint-end alerts
 
-`.github/workflows/sprint-alert.yml` runs daily at 07:00 UTC. When an iteration ends within 2 days and still has open items, it creates an issue in this repo assigned to `@lstbob` with a checklist. GitHub sends the assignment email — no custom mail server.
+`.github/workflows/sprint-alert.yml` runs daily at 05:17 UTC. When an iteration ends within 2 days and still has open items, it creates an issue in this repo assigned to `@lstbob` with a checklist. The workflow token writes the issue, so the author is `github-actions[bot]` and GitHub sends the assignment email — no custom mail server.
 
-If an alert issue for that sprint is already open, the workflow updates it instead of creating a duplicate.
+If an alert issue for that sprint is already open, the workflow updates it instead of creating a duplicate. When the alert changes, the bot adds a comment, and GitHub sends an email for the comment. `PROJECT_TOKEN` is used only for the project board queries.
 
 **Setup (one-time):**
 
