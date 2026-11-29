@@ -2,8 +2,10 @@
 """Create or update a GitHub issue when a sprint is ending with open items.
 
 GitHub Projects has no native time-based sprint notification.  This script is
-run by .github/workflows/sprint-alert.yml; it creates an issue assigned to the
-configured user, and GitHub's native assignment notification sends the email.
+run by .github/workflows/sprint-alert.yml.  The project board is read with
+GH_TOKEN.  The alert issue is created, edited and commented with
+ISSUE_GH_TOKEN (the workflow token), so the author is github-actions[bot] and
+GitHub's assignment and comment notifications send the email.
 """
 from __future__ import annotations
 
@@ -22,18 +24,25 @@ ASSIGNEE = os.environ.get("SPRINT_ALERT_ASSIGNEE", "lstbob")
 LABEL = os.environ.get("SPRINT_ALERT_LABEL", "sprint-alert")
 
 
-def gh(*args: str) -> str:
-    proc = subprocess.run(["gh", *args], capture_output=True, text=True)
+def _run(args: tuple[str, ...], env: dict | None = None) -> str:
+    proc = subprocess.run(["gh", *args], capture_output=True, text=True, env=env)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
     return proc.stdout.strip()
 
 
+def issue_gh(*args: str) -> str:
+    token = os.environ.get("ISSUE_GH_TOKEN")
+    if not token:
+        return _run(args)
+    return _run(args, {**os.environ, "GH_TOKEN": token})
+
+
 def ensure_label() -> None:
-    raw = gh("label", "list", "-R", REPO, "--json", "name", "--limit", "100")
+    raw = issue_gh("label", "list", "-R", REPO, "--json", "name", "--limit", "100")
     names = {label["name"] for label in json.loads(raw)}
     if LABEL not in names:
-        gh(
+        issue_gh(
             "label",
             "create",
             LABEL,
@@ -47,7 +56,7 @@ def ensure_label() -> None:
 
 
 def open_alerts() -> list[dict]:
-    raw = gh(
+    raw = issue_gh(
         "issue",
         "list",
         "-R",
@@ -57,7 +66,7 @@ def open_alerts() -> list[dict]:
         "--state",
         "open",
         "--json",
-        "number,title,url",
+        "number,title,body,url",
         "--limit",
         "50",
     )
@@ -174,10 +183,15 @@ def main() -> int:
         existing = find_alert(iteration["title"])
 
         if existing:
-            gh("issue", "edit", str(existing["number"]), "-R", REPO, "--title", title, "--body", body)
-            print(f"{iteration['title']}: updated #{existing['number']} ({len(open_items)} open)")
+            number = str(existing["number"])
+            if existing["title"].strip() == title.strip() and existing["body"].strip() == body.strip():
+                print(f"{iteration['title']}: unchanged #{number}")
+                continue
+            issue_gh("issue", "edit", number, "-R", REPO, "--title", title, "--body", body)
+            issue_gh("issue", "comment", number, "-R", REPO, "--body", title)
+            print(f"{iteration['title']}: updated #{number} ({len(open_items)} open)")
         else:
-            url = gh(
+            url = issue_gh(
                 "issue",
                 "create",
                 "-R",
