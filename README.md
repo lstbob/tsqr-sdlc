@@ -16,7 +16,7 @@ tsqr-sdlc/
 ├── README.md
 ├── PROCESS.md
 ├── bishop-issues-log/         # Infrastructure issues that stopped bishop runs
-├── docs/                      # Sprint workflow runbook and how-to docs
+├── docs/                      # Sprint workflow, testing strategy, and how-to docs
 ├── issues/                    # Canonical issue definitions by repo
 │   ├── tsqr-tool-lib/
 │   ├── tsqr-communities/
@@ -184,6 +184,8 @@ The `scripts/sprint` CLI enforces the 40 SP capacity and the 5 SP item limit, an
 ---
 
 ## Testing
+
+The [testing and release strategy](docs/testing-strategy/README.md) describes which tests run where (agent loop, pull request, release, deploy) and why.
 
 Each service owns its test project under `tests/` and uses the same stack:
 xUnit 2.9.3, `Microsoft.NET.Test.Sdk` 17.14.1, `xunit.runner.visualstudio`
