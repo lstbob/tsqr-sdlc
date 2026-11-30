@@ -15,6 +15,7 @@ SDLC artifacts for the **TSQR (TownsSquare)** platform — backlog, sprints, iss
 tsqr-sdlc/
 ├── README.md
 ├── PROCESS.md
+├── bishop-issues-log/         # Infrastructure issues that stopped bishop runs
 ├── docs/                      # Sprint workflow runbook and how-to docs
 ├── issues/                    # Canonical issue definitions by repo
 │   ├── tsqr-tool-lib/
@@ -29,6 +30,12 @@ tsqr-sdlc/
 ├── adrs/                      # (future)
 └── templates/                 # (future)
 ```
+
+---
+
+## bishop issues log
+
+[`bishop-issues-log/`](bishop-issues-log/README.md) records the infrastructure and configuration issues that stopped bishop runs: tokens, permissions, pipeline configuration, the e2e test environment, dependencies, and defects in bishop itself. Each entry gives the cause, the effect, the fix, and the links. Read it before you change the CI workflows, the e2e stack, or the secrets of a repo. Add an entry when a bishop run stops for a reason outside the product code.
 
 ---
 
