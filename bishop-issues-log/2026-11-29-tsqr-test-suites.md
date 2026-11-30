@@ -79,7 +79,7 @@ The goal of the run period was to add integration and e2e test suites to all tsq
 - **Effect:** e2e gates failed with 429 in tsqr-support#25 (lstbob/bishop#83), tsqr-identity#25 (lstbob/bishop#88) and tsqr-ui#16 (lstbob/bishop#90).
 - **Cause:** Autheo allows 5 logins per minute for each client IP. The suites signed in as the admin in every scenario.
 - **Fix:** tsqr-deploy#67 → PR #68: the e2e template signs in once per run. tsqr-deploy v0.1.4. Run branch commits: tsqr-support `66b1f78`, tsqr-identity `5d2167c`, tsqr-ui `105e419` (the Playwright suite keeps the admin cookies).
-- **Status:** fixed for these suites. Open: the merged suites of tsqr-gateway, tsqr-soup-kitchen, tsqr-learning, tsqr-communities and tsqr-autheo still sign in once per scenario.
+- **Status:** fixed for these suites. On 2026-11-30 the CI e2e job found the same 429 in tsqr-communities (fixed in tsqr-communities PR #43). Open: the suites of tsqr-gateway, tsqr-soup-kitchen, tsqr-learning and tsqr-autheo still sign in once per scenario; they pass today.
 - **General:** no.
 
 ## 8. The e2e CI job could not clone the private repos
