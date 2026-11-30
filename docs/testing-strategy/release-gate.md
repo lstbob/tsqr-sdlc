@@ -7,7 +7,7 @@
 3. After the merge, bishop or the release script creates `release/<version>` from `develop`. Use SemVer for one service. Use CalVer `YYYY.MM.MICRO` for a release across many services.
 4. The release PR into `main` runs the same CI again. The release merges only when the checks pass. If they fail, the release PR stays open.
 5. bishop tags `v<version>` on `main` and merges `main` back into `develop`.
-6. Before a production deploy, all service e2e suites run together on one stack (`release-e2e` in lstbob/tsqr-e2e). The workflow runs on each push to a `release/**` branch of tsqr-e2e. Start it by hand with an empty `release` input to test the `main` branch of every repo. A deploy pipeline can call it with `workflow_call`. It needs the secret `TSQR_REPOS_TOKEN`.
+6. Before a production deploy, all service e2e suites run together on one stack (`release-e2e` in lstbob/tsqr-e2e). The workflow runs on each push to a CalVer platform release branch (`release/20YY.*`) of tsqr-e2e. Start it by hand with an empty `release` input to test the `main` branch of every repo. A deploy pipeline can call it with `workflow_call`. It needs the secret `TSQR_REPOS_TOKEN`.
 7. After a deploy, a short smoke test runs (planned; no deploy pipeline exists yet).
 
 ## Why the release runs CI again
