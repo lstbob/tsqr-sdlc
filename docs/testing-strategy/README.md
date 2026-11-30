@@ -82,18 +82,24 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 | Item | Issue | State |
 |---|---|---|
 | E2E job in CI: tsqr-support, tsqr-tool-lib | — | done |
-| E2E job in CI: tsqr-autheo | lstbob/tsqr-autheo#40 | in progress |
-| E2E job in CI: tsqr-communities | lstbob/tsqr-communities#42 | in progress |
-| E2E job in CI: tsqr-gateway | lstbob/tsqr-gateway#31 | in progress |
-| Shared CI and e2e job: tsqr-identity | lstbob/tsqr-identity#32 | in progress |
-| E2E job in CI: tsqr-learning | lstbob/tsqr-learning#12 | in progress |
-| E2E job in CI: tsqr-soup-kitchen | lstbob/tsqr-soup-kitchen#46 | in progress |
-| E2E job in CI: tsqr-ui | lstbob/tsqr-ui#20 | in progress |
-| Shared Node CI runs the `test:e2e` script (playwright-bdd) | lstbob/tsqr-deploy#75 | in progress |
+| E2E job in CI: tsqr-autheo | lstbob/tsqr-autheo#40 | done |
+| E2E job in CI: tsqr-communities | lstbob/tsqr-communities#42 | done |
+| E2E job in CI: tsqr-gateway | lstbob/tsqr-gateway#31 | done |
+| Shared CI and e2e job: tsqr-identity | lstbob/tsqr-identity#32 | done |
+| E2E job in CI: tsqr-learning | lstbob/tsqr-learning#12 | done |
+| E2E job in CI: tsqr-soup-kitchen | lstbob/tsqr-soup-kitchen#46 | done |
+| E2E job in CI: tsqr-ui | lstbob/tsqr-ui#20 | done |
+| Shared Node CI runs the `test:e2e` script (playwright-bdd) | lstbob/tsqr-deploy#75 | done |
 | Playwright e2e tests: tsqr-support-ui | lstbob/tsqr-support-ui#6 | open |
-| Release waits for checks, `review_paths` | lstbob/bishop#101 | in progress |
+| Release waits for checks, `review_paths` | lstbob/bishop#101 | done |
 | All suites together from the release branches | lstbob/tsqr-e2e#14 | planned |
 | Smoke test after deploy | — | planned (no deploy pipeline yet) |
+
+## Findings from the CI rollout (2026-11-30)
+
+- The first CI e2e run of tsqr-communities found a product defect: the gateway route for `POST /api/communities/quick-register` had no `Authenticated` policy, so the gateway did not exchange the token and Communities answered 401 (lstbob/tsqr-gateway#35). bishop's local runs did not find it. This supports D1.
+- The same run found the Autheo login limit (429) in the communities suite. The suite now signs in once per run.
+- One release back-merge failed because `develop` changed at the same time. The release itself was correct. The back-merge was merged after its checks passed.
 
 ## Files
 
