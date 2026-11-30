@@ -107,10 +107,10 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 | E2E job in CI: tsqr-soup-kitchen | lstbob/tsqr-soup-kitchen#46 | done |
 | E2E job in CI: tsqr-ui | lstbob/tsqr-ui#20 | done |
 | Shared Node CI runs the `test:e2e` script (playwright-bdd) | lstbob/tsqr-deploy#75 | done |
-| Playwright e2e tests: tsqr-support-ui | lstbob/tsqr-support-ui#6 | in progress (PR #12; waits for the sign-in, lstbob/tsqr-support-ui#7) |
+| Playwright e2e tests: tsqr-support-ui | lstbob/tsqr-support-ui#6 | done |
 | Release waits for checks, `review_paths` | lstbob/bishop#101 | done |
 | All suites together from the release branches | lstbob/tsqr-e2e#14 | done |
-| Sign-in in the support web app | lstbob/tsqr-support-ui#7 | in progress (bishop) |
+| Sign-in in the support web app | lstbob/tsqr-support-ui#7 | done |
 | Support web app calls the API through the gateway | lstbob/tsqr-support-ui#8 | done |
 | E2E stack starts the support web app | lstbob/tsqr-deploy#79 | done |
 | Test admin per run (D8) | lstbob/tsqr-deploy#84 | done |
@@ -126,6 +126,9 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 - The first release suite run failed: the workflow cloned with a `PACKAGES_TOKEN` secret that did not exist. The second run failed in 7 of 10 .NET suites: restoring `TSQR.Common` from GitHub Packages returned 401. The runner now clones with `TSQR_REPOS_TOKEN` and packs `TSQR.Common` into a local NuGet feed, as the shared CI does (lstbob/tsqr-e2e#14).
 - The third run passed: 10 suites on one stack, 104 .NET scenarios and 14 Playwright scenarios. The runner waits 61 seconds between suites, because Autheo allows 5 logins per minute for each client IP.
 - The support web app called `tsqr-support` directly through nginx, past the gateway. The fix sends the API calls through the gateway (lstbob/tsqr-support-ui#8).
+- The support web app suite has 27 scenarios. The ticket scenarios sign in first, because ticket submission needs a signed-in user (decision on lstbob/tsqr-support-ui#7). The app keeps the token in memory, so the suite signs in for real once per run and reuses the answer.
+- The full release suite passed with all 11 suites on one stack: 104 .NET scenarios, 14 tsqr-ui scenarios, 27 tsqr-support-ui scenarios, and the tsqr-deploy checks.
+- The manual release script merged one release PR before CI registered its checks. It now waits up to 180 seconds for the checks to appear and then for them to pass, as bishop does. No release PR of 2026-11-30 had a failed check.
 
 ## Files
 
