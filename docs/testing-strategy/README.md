@@ -10,7 +10,7 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 |---|---|---|---|
 | Agent loop (bishop) | Before bishop opens a PR | Format, build, unit, integration, and end-to-end (e2e) tests (own suite, fresh stack) in the run folder | Feedback for the agent. Not the merge. |
 | Pull request into `develop` | Every PR, from any author | `ci / build-test`: build, unit and integration tests (`Category!=e2e`). `ci / e2e`: the own e2e suite of the repo against a fresh stack | The merge into `develop`. |
-| Release PR into `main` | Each release (`release/<version>`) | The same CI on the release PR. Later: all service e2e suites together (planned) | The merge into `main` and the tag. |
+| Release PR into `main` | Each release (`release/<version>`) | The same CI on the release PR. Before a production deploy: all service e2e suites together (`release-e2e` in tsqr-e2e) | The merge into `main` and the tag. |
 | Deploy | After each production deploy | A short smoke test (planned; no automatic production deploy exists yet) | If the deploy stays. |
 
 ## Decisions
@@ -43,7 +43,7 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 
 ### D4 All service e2e suites run together only before a production deploy
 
-**What:** All service e2e suites run together only before a production deploy, from the release branches. The suite in tsqr-e2e holds no test cases of its own. Status: planned in lstbob/tsqr-e2e#14.
+**What:** All service e2e suites run together only before a production deploy, from the release branches. The suite in tsqr-e2e holds no test cases of its own. Status: done in lstbob/tsqr-e2e#14 (workflow `release-e2e`).
 
 **Why:**
 - The combined run is slow and needs all services.
@@ -77,6 +77,23 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 - These PRs change the harness or the shared infrastructure.
 - A wrong change affects every later run.
 
+### D8 Test users are created for each run
+
+**What:** The e2e stack creates the admin for each run with a random password. `tsqr-deploy/e2e/stack-up.sh` seeds the user and masks the password in GitHub Actions. It passes `TSQR_ADMIN_EMAIL` and `TSQR_ADMIN_PASSWORD` to the tests as `BISHOP_ENV` lines. The e2e template requires `TSQR_ADMIN_PASSWORD` and has no default password (lstbob/tsqr-deploy#84). The Autheo integration tests seed their own test admin (lstbob/tsqr-autheo#45).
+
+**Why:**
+- No password is stored, known, or rotated. Each stack exists for one run only.
+- CI, bishop, and the release suite use the same mechanism.
+- Stored test credentials are only needed for tests against a shared environment, for example a later staging system. GitHub keeps such values in Environments (per repo) or in organization secrets and variables. These are the GitHub counterpart of Azure variable groups. A personal account has no organization secrets, so each repo then needs its own copy.
+
+### D9 The base database scripts seed no known password
+
+**What:** `infra/03-autheo.sql` no longer seeds `admin@townssquare.local` with the documented password `ChangeMe!123`. `infra/40-autheo-admin.sh` seeds the admin only when `TSQR_ADMIN_PASSWORD_HASH` is set in `.env`. `scripts/hash-password.py` makes the hash. A check in `e2e/checks/` fails when an infra script holds a password or a password hash (lstbob/tsqr-deploy#83).
+
+**Why:**
+- Every database made from the base scripts, production included, got an admin with a known password.
+- The check keeps a password from coming back into the scripts.
+
 ## Status
 
 | Item | Issue | State |
@@ -90,9 +107,15 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 | E2E job in CI: tsqr-soup-kitchen | lstbob/tsqr-soup-kitchen#46 | done |
 | E2E job in CI: tsqr-ui | lstbob/tsqr-ui#20 | done |
 | Shared Node CI runs the `test:e2e` script (playwright-bdd) | lstbob/tsqr-deploy#75 | done |
-| Playwright e2e tests: tsqr-support-ui | lstbob/tsqr-support-ui#6 | open |
+| Playwright e2e tests: tsqr-support-ui | lstbob/tsqr-support-ui#6 | in progress (PR #12; waits for the sign-in, lstbob/tsqr-support-ui#7) |
 | Release waits for checks, `review_paths` | lstbob/bishop#101 | done |
-| All suites together from the release branches | lstbob/tsqr-e2e#14 | planned |
+| All suites together from the release branches | lstbob/tsqr-e2e#14 | done |
+| Sign-in in the support web app | lstbob/tsqr-support-ui#7 | in progress (bishop) |
+| Support web app calls the API through the gateway | lstbob/tsqr-support-ui#8 | done |
+| E2E stack starts the support web app | lstbob/tsqr-deploy#79 | done |
+| Test admin per run (D8) | lstbob/tsqr-deploy#84 | done |
+| No known admin password in the base scripts (D9) | lstbob/tsqr-deploy#83 | done |
+| Gateway suite signs in once per run | lstbob/tsqr-gateway#39 | done |
 | Smoke test after deploy | — | planned (no deploy pipeline yet) |
 
 ## Findings from the CI rollout (2026-11-30)
@@ -100,6 +123,9 @@ The main rule: one gate for every author. Continuous integration (CI) on the pul
 - The first CI e2e run of tsqr-communities found a product defect: the gateway route for `POST /api/communities/quick-register` had no `Authenticated` policy, so the gateway did not exchange the token and Communities answered 401 (lstbob/tsqr-gateway#35). bishop's local runs did not find it. This supports D1.
 - The same run found the Autheo login limit (429) in the communities suite. The suite now signs in once per run.
 - One release back-merge failed because `develop` changed at the same time. The release itself was correct. The back-merge was merged after its checks passed.
+- The first release suite run failed: the workflow cloned with a `PACKAGES_TOKEN` secret that did not exist. The second run failed in 7 of 10 .NET suites: restoring `TSQR.Common` from GitHub Packages returned 401. The runner now clones with `TSQR_REPOS_TOKEN` and packs `TSQR.Common` into a local NuGet feed, as the shared CI does (lstbob/tsqr-e2e#14).
+- The third run passed: 10 suites on one stack, 104 .NET scenarios and 14 Playwright scenarios. The runner waits 61 seconds between suites, because Autheo allows 5 logins per minute for each client IP.
+- The support web app called `tsqr-support` directly through nginx, past the gateway. The fix sends the API calls through the gateway (lstbob/tsqr-support-ui#8).
 
 ## Files
 
