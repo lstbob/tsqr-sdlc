@@ -5,7 +5,7 @@ bishop takes a GitHub issue with the label `bishop` to a reviewed, merged, and r
 ## The loop
 
 1. bishop writes the specification and the tests first. A red check proves that the new tests fail before the change, when the issue changes behaviour.
-2. bishop runs its local checks (format, build, unit, integration, e2e) until they pass.
+2. bishop runs its own checks (format, build, unit, integration, e2e) in its run folder until they pass. The run folder is on the GitHub runner for the cloud watcher and on the developer computer for the local watcher.
 3. Review agents (code and security) read the change.
 4. bishop opens the PR, and CI runs. bishop fixes CI failures (at most 2 rounds).
 5. bishop merges only when CI passes and the PR changes no file in `review_paths`.
@@ -14,11 +14,12 @@ bishop takes a GitHub issue with the label `bishop` to a reviewed, merged, and r
 ## Rules
 
 - A failing test means the product code is wrong. Fix the code. Never weaken, skip, or delete a test to make broken code pass.
-- The local checks are feedback for the agent. CI on the PR decides the merge (D1, D2).
+- The checks of bishop are feedback for the agent. CI on the PR decides the merge (D1, D2).
 - A person merges PRs that change files in `review_paths` (D6) and all `bishop:improve` PRs (D7).
 - bishop pauses at 70% of the Claude usage limit and waits for an approval or the reset.
 - A diff above `max_diff_lines` (1500 lines) stops the run.
 - bishop labels its PRs and issues (`bishop:*`), so reviewers know the author.
+- The cloud watcher runs all labeled issues. Only an issue with the label `bishop:local` runs on the local watcher.
 - Infrastructure issues that stop runs go into [bishop-issues-log](../../bishop-issues-log/README.md).
 
 ## Practice compared with bishop

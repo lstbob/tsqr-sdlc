@@ -7,6 +7,7 @@ This folder records the infrastructure and configuration issues that stopped bis
 One file for each bishop run period, named `YYYY-MM-DD-<topic>.md`.
 
 - [2026-11-29-tsqr-test-suites.md](2026-11-29-tsqr-test-suites.md): the integration and e2e test suites for all services, 2026-11-29 to 2026-11-30.
+- [2026-12-01-cloud-watcher.md](2026-12-01-cloud-watcher.md): the first runs of the cloud watcher in GitHub Actions, 2026-12-01.
 
 ## Entry format
 
@@ -21,6 +22,6 @@ Each entry has these fields, as a bullet list:
 
 ## Add an entry
 
-1. When a bishop run stops, read the alert issue in lstbob/bishop and the run folder `~/.bishop/runs/<owner>__<repo>__<number>`.
+1. When a bishop run stops, read the alert issue in lstbob/bishop. For a local run, read the run folder `~/.bishop/runs/<owner>__<repo>__<number>`. For a cloud run, read the status comment on the issue and the log of the `bishop-cloud` workflow run in lstbob/bishop.
 2. If the cause is outside the product code, add an entry to the file of the current run period.
 3. If the issue applies to any project, also update the requirements section of the bishop README.
