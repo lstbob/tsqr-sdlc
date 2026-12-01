@@ -35,7 +35,7 @@ tsqr-sdlc/
 
 ## bishop issues log
 
-[`bishop-issues-log/`](bishop-issues-log/README.md) records the infrastructure and configuration issues that stopped bishop runs: tokens, permissions, pipeline configuration, the e2e test environment, dependencies, and defects in bishop itself. Each entry gives the cause, the effect, the fix, and the links. Read it before you change the CI workflows, the e2e stack, or the secrets of a repo. Add an entry when a bishop run stops for a reason outside the product code.
+[`bishop-issues-log/`](bishop-issues-log/README.md) records the infrastructure and configuration issues that stopped bishop runs: tokens, permissions, pipeline configuration, the e2e test environment, dependencies, and defects in bishop itself. Each entry gives the cause, the effect, the fix, and the links. Read it before you change the CI workflows, the e2e stack, or the secrets of a repo. Add an entry when a bishop run stops for a reason outside the product code. Issues with the label `bishop:local` run on the local bishop watcher; all other labeled issues run in GitHub Actions.
 
 ---
 
