@@ -1,0 +1,68 @@
+name: Update dependents
+
+on:
+  workflow_call:
+    inputs:
+      packages:
+        description: "Space-separated PackageId@Version items that were published."
+        required: true
+        type: string
+      owner:
+        required: false
+        type: string
+        default: lstbob
+      prefix:
+        required: false
+        type: string
+        default: "tsqr-"
+      sdlc-ref:
+        description: "Ref of tsqr-sdlc that provides the update script."
+        required: false
+        type: string
+        default: main
+    secrets:
+      TSQR_AUTOMATION_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.find.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: lstbob/tsqr-sdlc
+          ref: ${{ inputs.sdlc-ref }}
+          path: .sdlc
+      - id: find
+        env:
+          GH_TOKEN: ${{ secrets.TSQR_AUTOMATION_TOKEN }}
+        run: |
+          targets=$(python3 .sdlc/.github/scripts/update_dependents.py find --owner "${{ inputs.owner }}" --prefix "${{ inputs.prefix }}" --exclude "${{ github.event.repository.name }}" --packages "${{ inputs.packages }}")
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: find
+    if: needs.find.outputs.targets != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        target: ${{ fromJson(needs.find.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: lstbob/tsqr-sdlc
+          ref: ${{ inputs.sdlc-ref }}
+          path: .sdlc
+      - env:
+          GH_TOKEN: ${{ secrets.TSQR_AUTOMATION_TOKEN }}
+        run: |
+          gh auth setup-git
+          python3 .sdlc/.github/scripts/update_dependents.py update --owner "${{ inputs.owner }}" --repo "${{ matrix.target.repo }}" --base "${{ matrix.target.base }}" --packages "${{ inputs.packages }}"
