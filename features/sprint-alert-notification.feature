@@ -58,3 +58,18 @@ Feature: Sprint-end alert reaches the owner by email
     Given the file .github/workflows/sprint-alert.yml
     When a reader looks at the schedule
     Then the cron expression is "17 5 * * *"
+
+  @REQ-9 @unit
+  Scenario: An alert is closed when its sprint has no open items
+    Given an open alert exists for the sprint
+    And the sprint has no open items
+    When the sprint-alert script runs
+    Then the alert is closed with the token "issue-token"
+    And the close comment says that the sprint has no open items
+
+  @REQ-10 @unit
+  Scenario: An alert stays open when its sprint has open items
+    Given an open alert exists for the sprint
+    And the sprint ended 5 days ago with 2 open items
+    When the sprint-alert script runs
+    Then no gh issue close call is made

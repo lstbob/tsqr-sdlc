@@ -246,6 +246,8 @@ on an older branch without the test project are reported as `SKIP`.
 
 If an alert issue for that sprint is already open, the workflow updates it instead of creating a duplicate. When the alert changes, the bot adds a comment, and GitHub sends an email for the comment. `PROJECT_TOKEN` is used only for the project board queries.
 
+When the sprint of an open alert has no more open items, the workflow closes the alert with a comment. This also applies to an alert of a sprint that ended earlier.
+
 **Setup (one-time):**
 
 1. Create a classic PAT with `project` and `repo` scopes.

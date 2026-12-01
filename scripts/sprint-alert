@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create or update a GitHub issue when a sprint is ending with open items.
+"""Create, update or close a GitHub issue when a sprint is ending with open items.
 
 GitHub Projects has no native time-based sprint notification.  This script is
 run by .github/workflows/sprint-alert.yml.  The project board is read with
@@ -79,6 +79,35 @@ def find_alert(sprint_title: str) -> dict | None:
         if pattern.search(issue["title"]):
             return issue
     return None
+
+
+def open_items_of(state: dict, sprint_title: str) -> list[dict]:
+    return [
+        item
+        for item in items_in(state, sprint_title)
+        if item["status"] != "Done" and item["state"] != "CLOSED"
+    ]
+
+
+def close_resolved_alerts(state: dict) -> None:
+    alerts = open_alerts()
+    for iteration in state["active"] + state["completed"]:
+        title = iteration["title"]
+        pattern = re.compile(rf"\b{re.escape(title)}\b")
+        for issue in alerts:
+            if not pattern.search(issue["title"]) or open_items_of(state, title):
+                continue
+            number = str(issue["number"])
+            issue_gh(
+                "issue",
+                "close",
+                number,
+                "-R",
+                REPO,
+                "--comment",
+                f"{title} has no open items. This alert is closed.",
+            )
+            print(f"{title}: closed #{number} (no open items)")
 
 
 def plural(count: int, singular: str, plural_form: str | None = None) -> str:
@@ -161,14 +190,9 @@ def main() -> int:
 
     if not candidates:
         print(f"No sprint ending within {ALERT_DAYS} day(s).")
-        return 0
 
     for iteration, days in sorted(candidates, key=lambda pair: pair[1]):
-        open_items = [
-            item
-            for item in items_in(state, iteration["title"])
-            if item["status"] != "Done" and item["state"] != "CLOSED"
-        ]
+        open_items = open_items_of(state, iteration["title"])
         if not open_items:
             print(f"{iteration['title']}: no open items.")
             continue
@@ -207,6 +231,8 @@ def main() -> int:
             )
             print(f"{iteration['title']}: created {url} ({len(open_items)} open)")
 
+    if not args.dry_run:
+        close_resolved_alerts(state)
     return 0
 
 
