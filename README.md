@@ -33,6 +33,39 @@ tsqr-sdlc/
 
 ---
 
+## Agentic workflow (bishop)
+
+[bishop](https://github.com/lstbob/bishop) takes an issue with the label `bishop` to a reviewed pull request (PR), merges it, and releases `develop` into `main`. Since bishop 0.7.11 (2026-12-01) the work runs in GitHub Actions, so no local computer is necessary.
+
+**Start work on an issue**
+
+1. Add the label `bishop` to the issue, in the browser or in the GitHub phone app.
+2. The cloud watcher takes the issue in 2 minutes or less and sets `bishop:in-progress`.
+3. bishop writes one status comment on the issue and edits it after each step.
+
+**Where the work runs**
+
+| Label on the issue | Watcher |
+|---|---|
+| `bishop` | The cloud watcher: the workflow `bishop-cloud` in lstbob/bishop |
+| `bishop` and `bishop:local` | The local watcher: the service `bishop-watch` on the developer computer |
+
+**What a person must do**
+
+- If the PR changes a file in `review_paths` (for example authorization code or settings files), bishop does not merge it. bishop sets `bishop:ready` and opens an alert issue in lstbob/bishop, so GitHub sends an email. Review and merge the PR. bishop then releases it and closes the issue.
+- If bishop pauses at 70% of the Claude usage limit, add the label `bishop:approve` to the paused issue.
+- If the cloud watcher stopped (no active run of `bishop-cloud`), start the workflow by hand from the Actions tab of lstbob/bishop.
+
+**Where to see the state**
+
+- The status comment and the labels on the issue.
+- The page of the active `bishop-cloud` run in lstbob/bishop. GitHub gives the log only after the run ends.
+- bishop-monitor on the developer computer (http://127.0.0.1:4310): the Cloud section shows the cloud runs and their steps, and the Local section shows the local runs.
+
+The rules for the agent are in [docs/testing-strategy/agentic-development.md](docs/testing-strategy/agentic-development.md).
+
+---
+
 ## bishop issues log
 
 [`bishop-issues-log/`](bishop-issues-log/README.md) records the infrastructure and configuration issues that stopped bishop runs: tokens, permissions, pipeline configuration, the e2e test environment, dependencies, and defects in bishop itself. Each entry gives the cause, the effect, the fix, and the links. Read it before you change the CI workflows, the e2e stack, or the secrets of a repo. Add an entry when a bishop run stops for a reason outside the product code. Issues with the label `bishop:local` run on the local bishop watcher; all other labeled issues run in GitHub Actions.
@@ -56,13 +89,13 @@ tsqr-sdlc/
 |------|----|----------|------|
 | [Bug] Guard repair and lost transitions and release the item when the queue is empty ✅ | 5 | P1 | tool-lib [#75](https://github.com/lstbob/tsqr-tool-lib/issues/75) |
 | [Tech] Per-service JWT audience / token exchange ✅ | 5 | — | autheo [#20](https://github.com/lstbob/tsqr-autheo/issues/20) |
-| [Bug] Refuse to sign tokens with HS256 outside Development | 1 | P0 | autheo [#23](https://github.com/lstbob/tsqr-autheo/issues/23) |
-| [Bug] Remove the HS256 fallback from shared JWT validation | 2 | P0 | common [#12](https://github.com/lstbob/tsqr-common/issues/12) |
-| [Bug] Stop the static role map from widening explicit token permissions | 2 | P0 | common [#13](https://github.com/lstbob/tsqr-common/issues/13) |
-| [Bug] Remove the commit retry that commits an empty transaction | 1 | P0 | communities [#32](https://github.com/lstbob/tsqr-communities/issues/32) |
+| [Bug] Refuse to sign tokens with HS256 outside Development ✅ | 1 | P0 | autheo [#23](https://github.com/lstbob/tsqr-autheo/issues/23) |
+| [Bug] Remove the HS256 fallback from shared JWT validation ✅ | 2 | P0 | common [#12](https://github.com/lstbob/tsqr-common/issues/12) |
+| [Bug] Stop the static role map from widening explicit token permissions ✅ | 2 | P0 | common [#13](https://github.com/lstbob/tsqr-common/issues/13) |
+| [Bug] Remove the commit retry that commits an empty transaction ✅ | 1 | P0 | communities [#32](https://github.com/lstbob/tsqr-communities/issues/32) |
 | [Bug] Stop logging reset and confirmation tokens in Production | 2 | P0 | deploy [#29](https://github.com/lstbob/tsqr-deploy/issues/29) |
 | [Bug] Deny by default at the gateway: FallbackPolicy, rate limiter and route-contract test | 5 | P0 | gateway [#12](https://github.com/lstbob/tsqr-gateway/issues/12) |
-| [Bug] Delete and rotate the committed identity Jwt:Key | 1 | P0 | identity [#18](https://github.com/lstbob/tsqr-identity/issues/18) |
+| [Bug] Delete and rotate the committed identity Jwt:Key ✅ | 1 | P0 | identity [#18](https://github.com/lstbob/tsqr-identity/issues/18) |
 | [Bug] Close ticket and incident data exposure and the community-1 fallback | 5 | P0 | support [#19](https://github.com/lstbob/tsqr-support/issues/19) |
 | [Bug] End the active loan and calculate the fine on return | 5 | P0 | tool-lib [#73](https://github.com/lstbob/tsqr-tool-lib/issues/73) |
 
