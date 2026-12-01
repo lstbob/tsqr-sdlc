@@ -286,5 +286,62 @@ class WorkflowTests(unittest.TestCase):
                 self.assertNotIn("PROJECT_TOKEN", line)
 
 
+class CloseTests(SprintAlertTestCase):
+    def store_alert(self, title):
+        self.set_stored_alerts(
+            [
+                {
+                    "number": 7,
+                    "title": title,
+                    "body": "b",
+                    "url": "https://github.com/lstbob/tsqr-sdlc/issues/7",
+                }
+            ]
+        )
+
+    def test_alert_is_closed_when_the_sprint_has_no_open_items(self):
+        self.set_sprint(days_to_end=0, open_items=0)
+        self.store_alert(f"⏰ {SPRINT} ends today — 1 open item")
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        closes = self.calls_of("issue", "close")
+        self.assertEqual(len(closes), 1)
+        args = closes[0]["args"]
+        self.assertIn("7", args)
+        self.assertIn(f"{SPRINT} has no open items", args[args.index("--comment") + 1])
+        self.assertEqual(closes[0]["token"], ISSUE_TOKEN)
+        self.assertFalse(self.calls_of("issue", "create"))
+        self.assertFalse(self.calls_of("issue", "edit"))
+        self.assertFalse(self.calls_of("issue", "comment"))
+
+    def test_alert_is_closed_when_the_sprint_ended_long_ago(self):
+        self.set_sprint(days_to_end=-5, open_items=0)
+        self.store_alert(f"⏰ {SPRINT} ends today — 1 open item")
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(self.calls_of("issue", "close")), 1)
+
+    def test_alert_stays_open_when_the_sprint_has_open_items(self):
+        self.set_sprint(days_to_end=-5, open_items=2)
+        self.store_alert(f"⏰ {SPRINT} ends today — 1 open item")
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertFalse(self.calls_of("issue", "close"))
+
+    def test_alert_of_an_unknown_sprint_stays_open(self):
+        self.set_sprint(days_to_end=0, open_items=0)
+        self.store_alert("⏰ Sprint 99 ends today — 1 open item")
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertFalse(self.calls_of("issue", "close"))
+
+    def test_dry_run_closes_nothing(self):
+        self.set_sprint(days_to_end=0, open_items=0)
+        self.store_alert(f"⏰ {SPRINT} ends today — 1 open item")
+        proc = self.run_script("--dry-run")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.issue_calls(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
