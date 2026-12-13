@@ -82,6 +82,8 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 
 **Current state (2026-11-27):** the audit v3.5 work (`tsqr-domain/thegoodandthebad-v3.5.md`) is scheduled in Sprints 11–16 in priority order: P0 security and data integrity first, then the tool-lib circulation loop, then P1 and P2. autheo#20 (per-service audiences) and tool-lib#75 (C-3) are Done in Sprint 11.
 
+**Sprint 12 closed early (2026-12-13):** all 10 items (34 SP) are done. Sprint 12 ended on 2026-12-12, and Sprint 13 started on 2026-12-13. Each later sprint moved 12 days earlier.
+
 **Identity contract:** [`sub` is the canonical cross-service identity](https://github.com/lstbob/tsqr-autheo/blob/main/docs/JWT-CONTRACT.md); the `mbr` claim is retired. Each service validates its own audience (`tsqr-<service>`); the gateway exchanges the user token for a service token.
 
 ### Sprint 11 (Nov 27–Dec 10) — 34/40 SP
@@ -99,7 +101,7 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Bug] Close ticket and incident data exposure and the community-1 fallback | 5 | P0 | support [#19](https://github.com/lstbob/tsqr-support/issues/19) |
 | [Bug] End the active loan and calculate the fine on return | 5 | P0 | tool-lib [#73](https://github.com/lstbob/tsqr-tool-lib/issues/73) |
 
-### Sprint 12 (Dec 11–Dec 24) — 34/40 SP
+### Sprint 12 (Dec 11–Dec 12, closed early) — 34/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
 | [Tech] Add a CommunityId value object and ITenantContext with 403 on a missing claim | 3 | P0 | common [#15](https://github.com/lstbob/tsqr-common/issues/15) |
@@ -113,7 +115,7 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Bug] Add soup-kitchen permissions for writes and guest reads | 3 | P1 | soup-kitchen [#33](https://github.com/lstbob/tsqr-soup-kitchen/issues/33) |
 | [Bug] Take actor ids from the token and guard renew and return | 3 | P1 | tool-lib [#67](https://github.com/lstbob/tsqr-tool-lib/issues/67) |
 
-### Sprint 13 (Dec 25–Jan 7) — 32/40 SP
+### Sprint 13 (Dec 13–Dec 26) — 32/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
 | [Tech] Issue token permissions from identity role grants of the active community | 5 | P1 | autheo [#26](https://github.com/lstbob/tsqr-autheo/issues/26) |
@@ -126,7 +128,7 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Tech] Scope tool-lib reads and writes by tenant through ITenantContext | 5 | P1 | tool-lib [#68](https://github.com/lstbob/tsqr-tool-lib/issues/68) |
 | [Story] Model fine payment and waiver as a fine ledger | 5 | P1 | tool-lib [#71](https://github.com/lstbob/tsqr-tool-lib/issues/71) |
 
-### Sprint 14 (Jan 8–Jan 21) — 35/40 SP
+### Sprint 14 (Dec 27–Jan 9) — 35/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
 | [Tech] Harden Result<T> and add one Result-to-HTTP mapper | 3 | P1 | common [#18](https://github.com/lstbob/tsqr-common/issues/18) |
@@ -139,7 +141,7 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Story] Add a loan read model and return the loan id on create | 3 | P1 | tool-lib [#76](https://github.com/lstbob/tsqr-tool-lib/issues/76) |
 | [Bug] Let regular members borrow with a tools.borrow permission | 3 | P1 | tool-lib [#77](https://github.com/lstbob/tsqr-tool-lib/issues/77) |
 
-### Sprint 15 (Jan 22–Feb 4) — 33/40 SP
+### Sprint 15 (Jan 10–Jan 23) — 33/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
 | [Tech] 6a — Add ticket comments | 3 | P1 | support [#20](https://github.com/lstbob/tsqr-support/issues/20) |
@@ -153,7 +155,7 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Tech] Reduce Member to borrower facts with one membership state machine | 5 | P2 | tool-lib [#69](https://github.com/lstbob/tsqr-tool-lib/issues/69) |
 | [Tech] Remove the dead tool-lib model: Location, Country, unused services and NoSQL contracts | 2 | P2 | tool-lib [#70](https://github.com/lstbob/tsqr-tool-lib/issues/70) |
 
-### Sprint 16 (Feb 5–Feb 18) — 33/40 SP
+### Sprint 16 (Jan 24–Feb 6) — 33/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
 | [Tech] Give integration events stable names and versions | 3 | P2 | common [#16](https://github.com/lstbob/tsqr-common/issues/16) |
