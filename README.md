@@ -126,7 +126,8 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Infra] Mount secrets as files and use one environment policy | 3 | P1 | deploy [#40](https://github.com/lstbob/tsqr-deploy/issues/40) |
 | [Tech] ADR: one IAM authority and community-scoped role grants | 2 | P1 | domain [#7](https://github.com/lstbob/tsqr-domain/issues/7) |
 | [Tech] Scope tool-lib reads and writes by tenant through ITenantContext | 5 | P1 | tool-lib [#68](https://github.com/lstbob/tsqr-tool-lib/issues/68) |
-| [Story] Model fine payment and waiver as a fine ledger | 5 | P1 | tool-lib [#71](https://github.com/lstbob/tsqr-tool-lib/issues/71) |
+| [Story] Model fine payment and waiver as a fine ledger | 4 | P1 | tool-lib [#71](https://github.com/lstbob/tsqr-tool-lib/issues/71) |
+| [Infra] Fine ledger — tables and backfill | 1 | P1 | deploy [#166](https://github.com/lstbob/tsqr-deploy/issues/166) |
 
 ### Sprint 14 (Dec 27–Jan 9) — 35/40 SP
 | Item | SP | Priority | Repo |
