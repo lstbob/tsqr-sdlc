@@ -72,7 +72,7 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 
 ---
 
-## Sprint Backlog (Sprints 11–16, capacity 40 SP per 2-week sprint)
+## Sprint Backlog (Sprints 11–20, capacity 40 SP per 2-week sprint)
 
 **Capacity:** 1 developer, **40 SP** per sprint, and no single issue larger than **5 SP**. The measured speed in Sprints 9 and 10 was about 110 SP per sprint, so 40 SP leaves room for review, QA and unplanned fixes.
 
@@ -80,7 +80,9 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 
 **Delivery record:** Sprint 10 (Nov 13–26) closed 41 board items: 113 SP of leaf work, without parent issues. The 2026-10-29 plan put 60 issues into sprints; 40 of them (199 SP) closed before their planned sprint started.
 
-**Current state (2026-11-27):** the audit v3.5 work (`tsqr-domain/thegoodandthebad-v3.5.md`) is scheduled in Sprints 11–16 in priority order: P0 security and data integrity first, then the tool-lib circulation loop, then P1 and P2. autheo#20 (per-service audiences) and tool-lib#75 (C-3) are Done in Sprint 11.
+**Current state (2026-12-28):** the 51 human review issues of [domain#18](https://github.com/lstbob/tsqr-domain/issues/18) (142 SP) are scheduled in Sprints 14–19, next to the open audit v3.5 work (`tsqr-domain/thegoodandthebad-v3.5.md`). A person does each review, so these issues do not get a `bishop` label. The tables of Sprints 14–20 show the board on this date. A ✅ marks an issue that is closed on GitHub.
+
+**Closed before Sprint 14:** 8 items from the earlier Sprint 14 plan (32 SP) closed between 2026-12-13 and 2026-12-22, so they are not in an active sprint: common [#18](https://github.com/lstbob/tsqr-common/issues/18) and [#19](https://github.com/lstbob/tsqr-common/issues/19), deploy [#41](https://github.com/lstbob/tsqr-deploy/issues/41) and [#42](https://github.com/lstbob/tsqr-deploy/issues/42), identity [#21](https://github.com/lstbob/tsqr-identity/issues/21) and [#22](https://github.com/lstbob/tsqr-identity/issues/22), and tool-lib [#72](https://github.com/lstbob/tsqr-tool-lib/issues/72) and [#76](https://github.com/lstbob/tsqr-tool-lib/issues/76).
 
 **Sprint 12 closed early (2026-12-13):** all 10 items (34 SP) are done. Sprint 12 ended on 2026-12-12, and Sprint 13 started on 2026-12-13. Each later sprint moved 12 days earlier.
 
@@ -95,89 +97,152 @@ The rules for the agent are in [docs/testing-strategy/agentic-development.md](do
 | [Bug] Remove the HS256 fallback from shared JWT validation ✅ | 2 | P0 | common [#12](https://github.com/lstbob/tsqr-common/issues/12) |
 | [Bug] Stop the static role map from widening explicit token permissions ✅ | 2 | P0 | common [#13](https://github.com/lstbob/tsqr-common/issues/13) |
 | [Bug] Remove the commit retry that commits an empty transaction ✅ | 1 | P0 | communities [#32](https://github.com/lstbob/tsqr-communities/issues/32) |
-| [Bug] Stop logging reset and confirmation tokens in Production | 2 | P0 | deploy [#29](https://github.com/lstbob/tsqr-deploy/issues/29) |
-| [Bug] Deny by default at the gateway: FallbackPolicy, rate limiter and route-contract test | 5 | P0 | gateway [#12](https://github.com/lstbob/tsqr-gateway/issues/12) |
+| [Bug] Stop logging reset and confirmation tokens in Production ✅ | 2 | P0 | deploy [#29](https://github.com/lstbob/tsqr-deploy/issues/29) |
+| [Bug] Deny by default at the gateway: FallbackPolicy, rate limiter and route-contract test ✅ | 5 | P0 | gateway [#12](https://github.com/lstbob/tsqr-gateway/issues/12) |
 | [Bug] Delete and rotate the committed identity Jwt:Key ✅ | 1 | P0 | identity [#18](https://github.com/lstbob/tsqr-identity/issues/18) |
-| [Bug] Close ticket and incident data exposure and the community-1 fallback | 5 | P0 | support [#19](https://github.com/lstbob/tsqr-support/issues/19) |
-| [Bug] End the active loan and calculate the fine on return | 5 | P0 | tool-lib [#73](https://github.com/lstbob/tsqr-tool-lib/issues/73) |
+| [Bug] Close ticket and incident data exposure and the community-1 fallback ✅ | 5 | P0 | support [#19](https://github.com/lstbob/tsqr-support/issues/19) |
+| [Bug] End the active loan and calculate the fine on return ✅ | 5 | P0 | tool-lib [#73](https://github.com/lstbob/tsqr-tool-lib/issues/73) |
 
 ### Sprint 12 (Dec 11–Dec 12, closed early) — 34/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
-| [Tech] Add a CommunityId value object and ITenantContext with 403 on a missing claim | 3 | P0 | common [#15](https://github.com/lstbob/tsqr-common/issues/15) |
-| [Bug] Complete the reservation on loan and enforce the queue order | 5 | P0 | tool-lib [#74](https://github.com/lstbob/tsqr-tool-lib/issues/74) |
-| [Story] Raise the credential policy: PBKDF2 600 000, 12-character minimum, account lockout, revoke on reset | 5 | P1 | autheo [#24](https://github.com/lstbob/tsqr-autheo/issues/24) |
-| [Bug] Trust forwarded headers only from the gateway network so the rate limiter is per client | 3 | P1 | common [#14](https://github.com/lstbob/tsqr-common/issues/14) |
-| [Bug] Restrict community updates to the coordinators of that community | 2 | P1 | communities [#29](https://github.com/lstbob/tsqr-communities/issues/29) |
-| [Infra] Use one least-privilege PostgreSQL role per service | 3 | P1 | deploy [#30](https://github.com/lstbob/tsqr-deploy/issues/30) |
-| [Infra] Run every container as non-root with a hardened compose profile | 5 | P1 | deploy [#31](https://github.com/lstbob/tsqr-deploy/issues/31) |
-| [Bug] Validate avatar ids and file content | 2 | P1 | identity [#19](https://github.com/lstbob/tsqr-identity/issues/19) |
-| [Bug] Add soup-kitchen permissions for writes and guest reads | 3 | P1 | soup-kitchen [#33](https://github.com/lstbob/tsqr-soup-kitchen/issues/33) |
-| [Bug] Take actor ids from the token and guard renew and return | 3 | P1 | tool-lib [#67](https://github.com/lstbob/tsqr-tool-lib/issues/67) |
+| [Tech] Add a CommunityId value object and ITenantContext with 403 on a missing claim ✅ | 3 | P0 | common [#15](https://github.com/lstbob/tsqr-common/issues/15) |
+| [Bug] Complete the reservation on loan and enforce the queue order ✅ | 5 | P0 | tool-lib [#74](https://github.com/lstbob/tsqr-tool-lib/issues/74) |
+| [Story] Raise the credential policy: PBKDF2 600 000, 12-character minimum, account lockout, revoke on reset ✅ | 5 | P1 | autheo [#24](https://github.com/lstbob/tsqr-autheo/issues/24) |
+| [Bug] Trust forwarded headers only from the gateway network so the rate limiter is per client ✅ | 3 | P1 | common [#14](https://github.com/lstbob/tsqr-common/issues/14) |
+| [Bug] Restrict community updates to the coordinators of that community ✅ | 2 | P1 | communities [#29](https://github.com/lstbob/tsqr-communities/issues/29) |
+| [Infra] Use one least-privilege PostgreSQL role per service ✅ | 3 | P1 | deploy [#30](https://github.com/lstbob/tsqr-deploy/issues/30) |
+| [Infra] Run every container as non-root with a hardened compose profile ✅ | 5 | P1 | deploy [#31](https://github.com/lstbob/tsqr-deploy/issues/31) |
+| [Bug] Validate avatar ids and file content ✅ | 2 | P1 | identity [#19](https://github.com/lstbob/tsqr-identity/issues/19) |
+| [Bug] Add soup-kitchen permissions for writes and guest reads ✅ | 3 | P1 | soup-kitchen [#33](https://github.com/lstbob/tsqr-soup-kitchen/issues/33) |
+| [Bug] Take actor ids from the token and guard renew and return ✅ | 3 | P1 | tool-lib [#67](https://github.com/lstbob/tsqr-tool-lib/issues/67) |
 
 ### Sprint 13 (Dec 13–Dec 26) — 32/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
-| [Tech] Issue token permissions from identity role grants of the active community | 5 | P1 | autheo [#26](https://github.com/lstbob/tsqr-autheo/issues/26) |
-| [Infra] Bind published ports to localhost and split the compose network | 2 | P1 | deploy [#32](https://github.com/lstbob/tsqr-deploy/issues/32) |
-| [Infra] Pin images and actions, and add Dependabot, CodeQL and image scanning | 5 | P1 | deploy [#34](https://github.com/lstbob/tsqr-deploy/issues/34) |
-| [Infra] Fail CI on vulnerable packages and new warnings | 2 | P1 | deploy [#35](https://github.com/lstbob/tsqr-deploy/issues/35) |
-| [Infra] Add a database backup job and a tested restore runbook | 3 | P1 | deploy [#37](https://github.com/lstbob/tsqr-deploy/issues/37) |
-| [Infra] Mount secrets as files and use one environment policy | 3 | P1 | deploy [#40](https://github.com/lstbob/tsqr-deploy/issues/40) |
-| [Tech] ADR: one IAM authority and community-scoped role grants | 2 | P1 | domain [#7](https://github.com/lstbob/tsqr-domain/issues/7) |
-| [Tech] Scope tool-lib reads and writes by tenant through ITenantContext | 5 | P1 | tool-lib [#68](https://github.com/lstbob/tsqr-tool-lib/issues/68) |
-| [Story] Model fine payment and waiver as a fine ledger | 4 | P1 | tool-lib [#71](https://github.com/lstbob/tsqr-tool-lib/issues/71) |
-| [Infra] Fine ledger — tables and backfill | 1 | P1 | deploy [#166](https://github.com/lstbob/tsqr-deploy/issues/166) |
+| [Tech] Issue token permissions from identity role grants of the active community ✅ | 5 | P1 | autheo [#26](https://github.com/lstbob/tsqr-autheo/issues/26) |
+| [Infra] Bind published ports to localhost and split the compose network ✅ | 2 | P1 | deploy [#32](https://github.com/lstbob/tsqr-deploy/issues/32) |
+| [Infra] Pin images and actions, and add Dependabot, CodeQL and image scanning ✅ | 5 | P1 | deploy [#34](https://github.com/lstbob/tsqr-deploy/issues/34) |
+| [Infra] Fail CI on vulnerable packages and new warnings ✅ | 2 | P1 | deploy [#35](https://github.com/lstbob/tsqr-deploy/issues/35) |
+| [Infra] Add a database backup job and a tested restore runbook ✅ | 3 | P1 | deploy [#37](https://github.com/lstbob/tsqr-deploy/issues/37) |
+| [Infra] Mount secrets as files and use one environment policy ✅ | 3 | P1 | deploy [#40](https://github.com/lstbob/tsqr-deploy/issues/40) |
+| [Tech] ADR: one IAM authority and community-scoped role grants ✅ | 2 | P1 | domain [#7](https://github.com/lstbob/tsqr-domain/issues/7) |
+| [Tech] Scope tool-lib reads and writes by tenant through ITenantContext ✅ | 5 | P1 | tool-lib [#68](https://github.com/lstbob/tsqr-tool-lib/issues/68) |
+| [Story] Model fine payment and waiver as a fine ledger ✅ | 4 | P1 | tool-lib [#71](https://github.com/lstbob/tsqr-tool-lib/issues/71) |
+| [Infra] Fine ledger — tables and backfill ✅ | 1 | P1 | deploy [#166](https://github.com/lstbob/tsqr-deploy/issues/166) |
 
-### Sprint 14 (Dec 27–Jan 9) — 35/40 SP
+### Sprint 14 (Dec 27–Jan 9) — 40/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
-| [Tech] Harden Result<T> and add one Result-to-HTTP mapper | 3 | P1 | common [#18](https://github.com/lstbob/tsqr-common/issues/18) |
-| [Tech] Publish TSQR.Common.Persistence: async Dapper unit of work and xmin repository | 5 | P1 | common [#19](https://github.com/lstbob/tsqr-common/issues/19) |
-| [Tech] 3a — Choose the migration runner and baseline the 28 init scripts | 5 | P1 | deploy [#41](https://github.com/lstbob/tsqr-deploy/issues/41) |
-| [Tech] 3b — Run migrations at stack start and apply them twice in CI | 3 | P1 | deploy [#42](https://github.com/lstbob/tsqr-deploy/issues/42) |
-| [Tech] 6a — Adopt the shared kernel Entity and IAggregateRoot | 3 | P1 | identity [#21](https://github.com/lstbob/tsqr-identity/issues/21) |
-| [Tech] 6b — Add identity value objects and return Result from PendingEmailChange | 5 | P1 | identity [#22](https://github.com/lstbob/tsqr-identity/issues/22) |
-| [Story] Expire reservations and send reminders from a scheduled process manager | 5 | P1 | tool-lib [#72](https://github.com/lstbob/tsqr-tool-lib/issues/72) |
-| [Story] Add a loan read model and return the loan id on create | 3 | P1 | tool-lib [#76](https://github.com/lstbob/tsqr-tool-lib/issues/76) |
-| [Bug] Let regular members borrow with a tools.borrow permission | 3 | P1 | tool-lib [#77](https://github.com/lstbob/tsqr-tool-lib/issues/77) |
+| [Tech] Human review: Autheo Domain layer | 2 | P1 | autheo [#123](https://github.com/lstbob/tsqr-autheo/issues/123) |
+| [Tech] Human review: Autheo Application layer | 3 | P1 | autheo [#124](https://github.com/lstbob/tsqr-autheo/issues/124) |
+| [Tech] Human review: Autheo Infrastructure layer | 2 | P1 | autheo [#125](https://github.com/lstbob/tsqr-autheo/issues/125) |
+| [Tech] Human review: Autheo WebApi layer | 2 | P1 | autheo [#126](https://github.com/lstbob/tsqr-autheo/issues/126) |
+| [Bug] Let parallel sign-ins of the same user succeed instead of returning 409 ✅ | 2 | P1 | autheo [#29](https://github.com/lstbob/tsqr-autheo/issues/29) |
+| [Tech] Human review: Common kernel package (TSQR.Common) | 2 | P1 | common [#88](https://github.com/lstbob/tsqr-common/issues/88) |
+| [Tech] Human review: Common WebApi package (TSQR.Common.WebApi) | 3 | P1 | common [#89](https://github.com/lstbob/tsqr-common/issues/89) |
+| [Tech] Human review: Common Persistence package and build files | 2 | P1 | common [#90](https://github.com/lstbob/tsqr-common/issues/90) |
+| [Tech] Human review: Common RabbitMQ package (TSQR.Common.Messaging.RabbitMq) | 2 | P1 | common [#91](https://github.com/lstbob/tsqr-common/issues/91) |
+| [Tech] Human review: Gateway project (edge proxy and BFF) | 2 | P1 | gateway [#94](https://github.com/lstbob/tsqr-gateway/issues/94) |
+| [Tech] Human review: Identity Domain layer | 2 | P1 | identity [#90](https://github.com/lstbob/tsqr-identity/issues/90) |
+| [Tech] Human review: Identity Application layer | 2 | P1 | identity [#91](https://github.com/lstbob/tsqr-identity/issues/91) |
+| [Tech] Human review: Identity Infrastructure layer | 3 | P1 | identity [#92](https://github.com/lstbob/tsqr-identity/issues/92) |
+| [Bug] Let regular members borrow with a tools.borrow permission ✅ | 3 | P1 | tool-lib [#77](https://github.com/lstbob/tsqr-tool-lib/issues/77) |
+| [Tech] Human review: Learning Application layer | 1 | P2 | learning [#48](https://github.com/lstbob/tsqr-learning/issues/48) |
+| [Tech] 34a — Split Donation out of the Event aggregate ✅ | 2 | P2 | soup-kitchen [#82](https://github.com/lstbob/tsqr-soup-kitchen/issues/82) |
+| [Tech] 34b — Split volunteer shifts out of the Event aggregate | 3 | P2 | soup-kitchen [#83](https://github.com/lstbob/tsqr-soup-kitchen/issues/83) |
+| [Tech] Remove the dead tool-lib model: Location, Country, unused services and NoSQL contracts ✅ | 2 | P2 | tool-lib [#70](https://github.com/lstbob/tsqr-tool-lib/issues/70) |
 
-### Sprint 15 (Jan 10–Jan 23) — 33/40 SP
+### Sprint 15 (Jan 10–Jan 23) — 40/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
-| [Tech] 6a — Add ticket comments | 3 | P1 | support [#20](https://github.com/lstbob/tsqr-support/issues/20) |
-| [Tech] 6b — Add ticket attachments with size and type limits | 3 | P1 | support [#21](https://github.com/lstbob/tsqr-support/issues/21) |
-| [Tech] 6c — Add ResolvedBy, ClosedBy and LastModified audit fields to tickets | 2 | P1 | support [#22](https://github.com/lstbob/tsqr-support/issues/22) |
-| [Tech] Replace the shared internal API key with per-caller service credentials | 3 | P2 | autheo [#25](https://github.com/lstbob/tsqr-autheo/issues/25) |
+| [Tech] Add the tsqr_support migrations for ticket comments and audit fields ✅ | 1 | P1 | deploy [#211](https://github.com/lstbob/tsqr-deploy/issues/211) |
+| [Tech] Forward the ticket comment endpoints to the support service ✅ | 1 | P1 | gateway [#80](https://github.com/lstbob/tsqr-gateway/issues/80) |
+| [Tech] Human review: Identity WebApi layer | 2 | P1 | identity [#93](https://github.com/lstbob/tsqr-identity/issues/93) |
+| [Tech] 6a — Add ticket comments ✅ | 3 | P1 | support [#20](https://github.com/lstbob/tsqr-support/issues/20) |
+| [Tech] 6b — Add ticket attachments with size and type limits ✅ | 3 | P1 | support [#21](https://github.com/lstbob/tsqr-support/issues/21) |
+| [Tech] 6c — Add ResolvedBy, ClosedBy and LastModified audit fields to tickets ✅ | 2 | P1 | support [#22](https://github.com/lstbob/tsqr-support/issues/22) |
+| [Tech] Human review: Tool Library Domain layer | 5 | P1 | tool-lib [#185](https://github.com/lstbob/tsqr-tool-lib/issues/185) |
+| [Tech] Human review: Tool Library Application layer | 5 | P1 | tool-lib [#186](https://github.com/lstbob/tsqr-tool-lib/issues/186) |
+| [Tech] Replace the shared internal API key with per-caller service credentials ✅ | 3 | P2 | autheo [#25](https://github.com/lstbob/tsqr-autheo/issues/25) |
 | [Tech] Make Communities the owner of community membership | 5 | P2 | communities [#30](https://github.com/lstbob/tsqr-communities/issues/30) |
 | [Tech] Write a personal-data inventory with retention and erasure rules | 3 | P2 | domain [#6](https://github.com/lstbob/tsqr-domain/issues/6) |
-| [Tech] Send security response headers at the edge | 2 | P2 | gateway [#13](https://github.com/lstbob/tsqr-gateway/issues/13) |
-| [Tech] Split Donation and volunteer shifts out of the Event aggregate | 5 | P2 | soup-kitchen [#34](https://github.com/lstbob/tsqr-soup-kitchen/issues/34) |
+| [Tech] Send security response headers at the edge ✅ | 2 | P2 | gateway [#13](https://github.com/lstbob/tsqr-gateway/issues/13) |
 | [Tech] Reduce Member to borrower facts with one membership state machine | 5 | P2 | tool-lib [#69](https://github.com/lstbob/tsqr-tool-lib/issues/69) |
-| [Tech] Remove the dead tool-lib model: Location, Country, unused services and NoSQL contracts | 2 | P2 | tool-lib [#70](https://github.com/lstbob/tsqr-tool-lib/issues/70) |
 
-### Sprint 16 (Jan 24–Feb 6) — 33/40 SP
+### Sprint 16 (Jan 24–Feb 6) — 40/40 SP
 | Item | SP | Priority | Repo |
 |------|----|----------|------|
+| [Tech] Human review: Tool Library Infrastructure layer | 5 | P1 | tool-lib [#187](https://github.com/lstbob/tsqr-tool-lib/issues/187) |
 | [Tech] Give integration events stable names and versions | 3 | P2 | common [#16](https://github.com/lstbob/tsqr-common/issues/16) |
 | [Tech] Split liveness and readiness health checks | 2 | P2 | common [#17](https://github.com/lstbob/tsqr-common/issues/17) |
 | [Tech] Provide one internal API key authentication handler | 2 | P2 | common [#20](https://github.com/lstbob/tsqr-common/issues/20) |
 | [Tech] Tighten shared-kernel encapsulation and allow record value objects | 3 | P2 | common [#21](https://github.com/lstbob/tsqr-common/issues/21) |
 | [Tech] Return Result instead of exceptions in the communities domain | 2 | P2 | communities [#31](https://github.com/lstbob/tsqr-communities/issues/31) |
+| [Tech] Human review: Communities Domain layer | 2 | P2 | communities [#78](https://github.com/lstbob/tsqr-communities/issues/78) |
 | [Infra] Add a TLS-terminating edge proxy with HSTS | 3 | P2 | deploy [#33](https://github.com/lstbob/tsqr-deploy/issues/33) |
 | [Infra] Add .dockerignore everywhere and build tsqr-common once per pipeline | 2 | P2 | deploy [#36](https://github.com/lstbob/tsqr-deploy/issues/36) |
-| [Infra] Persist identity avatars on a named volume | 1 | P2 | deploy [#38](https://github.com/lstbob/tsqr-deploy/issues/38) |
+| [Infra] Persist identity avatars on a named volume ✅ | 1 | P2 | deploy [#38](https://github.com/lstbob/tsqr-deploy/issues/38) |
 | [Infra] Add an OpenTelemetry collector and a trace backend profile | 3 | P2 | deploy [#39](https://github.com/lstbob/tsqr-deploy/issues/39) |
 | [Tech] Use typed resilient HTTP clients in the BFF and validate service URLs at startup | 3 | P2 | gateway [#14](https://github.com/lstbob/tsqr-gateway/issues/14) |
 | [Tech] Move avatar and profile logic from ProfileController into commands | 3 | P2 | identity [#20](https://github.com/lstbob/tsqr-identity/issues/20) |
 | [Tech] Inject TimeProvider and pass the time into aggregate methods | 3 | P2 | tool-lib [#78](https://github.com/lstbob/tsqr-tool-lib/issues/78) |
 | [Tech] Add Directory.Build.props and an architecture test, and fix the 34 CS8618 warnings | 3 | P2 | tool-lib [#79](https://github.com/lstbob/tsqr-tool-lib/issues/79) |
 
-**Scheduled: 201 SP** in Sprints 11–16. Sprints 17–20 are empty headroom; `defer` uses them and adds more iterations when needed.
+### Sprint 17 (Feb 7–Feb 20) — 40/40 SP
+| Item | SP | Priority | Repo |
+|------|----|----------|------|
+| [Tech] Human review: Tool Library WebApi layer | 5 | P1 | tool-lib [#188](https://github.com/lstbob/tsqr-tool-lib/issues/188) |
+| [Tech] Human review: Communities Application layer | 2 | P2 | communities [#79](https://github.com/lstbob/tsqr-communities/issues/79) |
+| [Tech] Human review: Communities Infrastructure layer | 3 | P2 | communities [#80](https://github.com/lstbob/tsqr-communities/issues/80) |
+| [Tech] Human review: Communities WebApi layer | 2 | P2 | communities [#81](https://github.com/lstbob/tsqr-communities/issues/81) |
+| [Tech] Human review: Deploy stack: Compose, RabbitMQ and scripts | 3 | P2 | deploy [#260](https://github.com/lstbob/tsqr-deploy/issues/260) |
+| [Tech] Human review: Deploy CI workflows and templates | 2 | P2 | deploy [#262](https://github.com/lstbob/tsqr-deploy/issues/262) |
+| [Tech] Human review: E2E release runner | 1 | P2 | e2e [#25](https://github.com/lstbob/tsqr-e2e/issues/25) |
+| [Tech] Human review: Learning Domain layer | 2 | P2 | learning [#47](https://github.com/lstbob/tsqr-learning/issues/47) |
+| [Tech] Human review: Learning Infrastructure layer | 2 | P2 | learning [#49](https://github.com/lstbob/tsqr-learning/issues/49) |
+| [Tech] Human review: Learning WebApi layer | 2 | P2 | learning [#50](https://github.com/lstbob/tsqr-learning/issues/50) |
+| [Tech] Human review: Soup Kitchen Domain layer | 2 | P2 | soup-kitchen [#89](https://github.com/lstbob/tsqr-soup-kitchen/issues/89) |
+| [Tech] Human review: Soup Kitchen Application layer | 2 | P2 | soup-kitchen [#90](https://github.com/lstbob/tsqr-soup-kitchen/issues/90) |
+| [Tech] Human review: Soup Kitchen Infrastructure layer | 2 | P2 | soup-kitchen [#91](https://github.com/lstbob/tsqr-soup-kitchen/issues/91) |
+| [Tech] Human review: Soup Kitchen WebApi layer | 2 | P2 | soup-kitchen [#92](https://github.com/lstbob/tsqr-soup-kitchen/issues/92) |
+| [Tech] Human review: Support Domain layer | 2 | P2 | support [#77](https://github.com/lstbob/tsqr-support/issues/77) |
+| [Tech] Human review: Support Application layer | 2 | P2 | support [#78](https://github.com/lstbob/tsqr-support/issues/78) |
+| [Tech] Human review: Support Infrastructure layer | 2 | P2 | support [#79](https://github.com/lstbob/tsqr-support/issues/79) |
+| [Tech] Human review: Support WebApi layer | 2 | P2 | support [#80](https://github.com/lstbob/tsqr-support/issues/80) |
+
+### Sprint 18 (Feb 21–Mar 6) — 39/40 SP
+| Item | SP | Priority | Repo |
+|------|----|----------|------|
+| [Tech] Human review: Deploy database scripts and migrations | 5 | P2 | deploy [#261](https://github.com/lstbob/tsqr-deploy/issues/261) |
+| [Tech] Human review: Deploy e2e runner, features and test template | 5 | P2 | deploy [#263](https://github.com/lstbob/tsqr-deploy/issues/263) |
+| [Tech] Human review: Deploy database checks | 5 | P2 | deploy [#264](https://github.com/lstbob/tsqr-deploy/issues/264) |
+| [Tech] Human review: Deploy container, network and secrets checks | 3 | P2 | deploy [#265](https://github.com/lstbob/tsqr-deploy/issues/265) |
+| [Tech] Human review: Deploy RabbitMQ, supply-chain and service checks | 5 | P2 | deploy [#266](https://github.com/lstbob/tsqr-deploy/issues/266) |
+| [Tech] Human review: UI sign-in, API proxy and shared code | 5 | P2 | ui [#40](https://github.com/lstbob/tsqr-ui/issues/40) |
+| [Tech] Human review: UI Tool Library pages | 3 | P2 | ui [#41](https://github.com/lstbob/tsqr-ui/issues/41) |
+| [Tech] Human review: UI Soup Kitchen pages | 3 | P2 | ui [#42](https://github.com/lstbob/tsqr-ui/issues/42) |
+| [Tech] Human review: UI Communities and Learning pages | 3 | P2 | ui [#43](https://github.com/lstbob/tsqr-ui/issues/43) |
+| [Tech] Human review: UI end-to-end tests and build files | 2 | P2 | ui [#44](https://github.com/lstbob/tsqr-ui/issues/44) |
+
+### Sprint 19 (Mar 7–Mar 20) — 16/40 SP
+| Item | SP | Priority | Repo |
+|------|----|----------|------|
+| [Tech] Human review: Dashboard web app | 2 | P2 | dashboard [#15](https://github.com/lstbob/tsqr-dashboard/issues/15) |
+| [Tech] Human review: Dashboard server, tests and build files | 3 | P2 | dashboard [#16](https://github.com/lstbob/tsqr-dashboard/issues/16) |
+| [Tech] Human review: SDLC sprint tools, workflows and tests | 5 | P2 | sdlc [#60](https://github.com/lstbob/tsqr-sdlc/issues/60) |
+| [Tech] Human review: Support Portal app | 3 | P2 | support-ui [#44](https://github.com/lstbob/tsqr-support-ui/issues/44) |
+| [Tech] Human review: Support Portal end-to-end tests and build files | 3 | P2 | support-ui [#45](https://github.com/lstbob/tsqr-support-ui/issues/45) |
+
+### Sprint 20 (Mar 21–Apr 3) — 0/40 SP
+
+Empty.
+
+**Scheduled: 79 items, 215 SP** in Sprints 14–19. Sprint 19 has 24 SP free, and Sprint 20 is empty. `defer` uses this space and adds more iterations when needed.
 
 ### Backlog (unscheduled)
 
-Only parent epics and one placeholder stay in the Backlog. Epics are tracked by **Sub-issues progress**:
+The board has 20 open Backlog items (247 SP) on 2026-12-28. The table lists the parent issues and one placeholder. Parent issues are tracked by **Sub-issues progress**:
 
 | Epic | Repo |
 |------|------|
@@ -187,7 +252,9 @@ Only parent epics and one placeholder stay in the Backlog. Epics are tracked by 
 | [Epic] Audit v3.5: domain model (DDD) corrections | domain [#3](https://github.com/lstbob/tsqr-domain/issues/3) |
 | [Epic] Audit v3.5: infrastructure, deployment and database | domain [#4](https://github.com/lstbob/tsqr-domain/issues/4) |
 | [Epic] Audit v3.5: C# and design-pattern improvements | domain [#5](https://github.com/lstbob/tsqr-domain/issues/5) |
+| [Epic] Reviewing-fixing slop | domain [#18](https://github.com/lstbob/tsqr-domain/issues/18) |
 | [Tech] Introduce Entity base + IAggregateRoot + value objects (fixes audit §8 foundation) | identity [#6](https://github.com/lstbob/tsqr-identity/issues/6) |
+| [Tech] Split Donation and volunteer shifts out of the Event aggregate | soup-kitchen [#34](https://github.com/lstbob/tsqr-soup-kitchen/issues/34) |
 | [Tech] Ticket state machine + Incident aggregate + Comments/Attachments + pagination | support [#6](https://github.com/lstbob/tsqr-support/issues/6) |
 | [Epic] Close the tool-lib circulation loop (Part of lstbob/tsqr-domain#3) | tool-lib [#66](https://github.com/lstbob/tsqr-tool-lib/issues/66) |
 
@@ -276,7 +343,7 @@ All board items use:
 
 | Field | Values Used |
 |-------|-------------|
-| **Sprint** (bob-sprint) | Sprint 9–19 (currently empty); empty for the Backlog |
+| **Sprint** (bob-sprint) | Sprint 9–20; empty for the Backlog |
 | **Priority** | P0 (critical), P1 (high), P2 (medium) |
 | **Size** | XS, S, M, L, XL |
 | **Estimate(SP)** | 1, 2, 3, 5, 8, 13 (Fibonacci) |
