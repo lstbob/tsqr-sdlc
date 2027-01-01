@@ -8,6 +8,7 @@ One file for each bishop run period, named `YYYY-MM-DD-<topic>.md`.
 
 - [2026-11-29-tsqr-test-suites.md](2026-11-29-tsqr-test-suites.md): the integration and e2e test suites for all services, 2026-11-29 to 2026-11-30.
 - [2026-12-01-cloud-watcher.md](2026-12-01-cloud-watcher.md): the first runs of the cloud watcher in GitHub Actions, 2026-12-01.
+- [2027-01-01-api-scenarios.md](2027-01-01-api-scenarios.md): `@api` scenarios that a library repo cannot run, 2027-01-01.
 
 ## Entry format
 
