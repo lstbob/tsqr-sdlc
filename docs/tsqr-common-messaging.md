@@ -1,47 +1,125 @@
 # TSQR.Common/Messaging
 
-Date: 2026-11-02
+Date: 2027-01-01
 
-Status: contracts and outbox pipeline implemented in `TSQR.Common` and
-`tsqr-tool-lib`; the real cross-service transport and consumer-side inbox are
-not implemented yet.
+Describes `TSQR.Common` 1.10.0 and `TSQR.Common.Messaging.RabbitMq`.
+
+Status: the integration-event contracts, stable event names and versions, the
+outbox pipeline, the RabbitMQ transport, the consumer and the inbox contracts
+are implemented. Four services wire them: `tsqr-tool-lib`, `tsqr-autheo`,
+`tsqr-identity` and `tsqr-communities`. The service outbox tables do not store
+every envelope field (see [Envelope fields](#envelope-fields)).
 
 ## 1. What this package is
 
-`TSQR.Common/Messaging` is a small set of **ports** for integration events plus
-one concrete implementation of the publish side: an outbox-backed event bus.
+`TSQR.Common/Messaging` is a set of **ports** for integration events plus two
+implementations of the cross-service path:
 
-It deliberately does not know about HTTP, RabbitMQ, Kafka, or a specific
-database. Those concerns belong to the service that hosts the outbox:
+- the publish side, an outbox-backed event bus (`OutboxCrossDomainEventBus`)
+- the delivery side, in the separate package `TSQR.Common.Messaging.RabbitMq`:
+  a publisher transport and a consumer that uses an inbox
 
-- the **store** is implemented by `DapperOutboxStore` in `tsqr-tool-lib`
-- the **background publisher** is `OutboxPublisherService` in `tsqr-tool-lib`
-- the **transport** is currently `LoggingIntegrationEventTransport`, a
-  placeholder that only writes to the application log
+The core package does not know about a broker or a database. Those concerns
+belong to the service that hosts the outbox:
+
+- the **store** is a `DapperOutboxStore` in each publishing service
+- the **background publisher** is an `OutboxPublisherService` in each publishing
+  service
+- the **transport** is `RabbitMqIntegrationEventTransport`, registered by
+  `AddTsqrRabbitMqTransport`
+- the **consumer** is `IntegrationEventProcessor`, registered by
+  `AddTsqrIntegrationEventConsumer`, with one `DapperInboxStore` per consuming
+  service
 
 This separation is the point: the shared package defines the contract, and each
-service chooses how to persist and deliver events.
+service chooses how to persist its outbox and inbox.
 
 ## 2. Class map
 
 | Type | Kind | Responsibility |
 |---|---|---|
-| `IIntegrationEvent` | interface | Marker for an event that crosses a service/bounded-context boundary. Carries `EventId` and `OccurredOn`. |
-| `IntegrationEvent` | abstract record | Convenience base class. Generates `EventId` and `OccurredOn` once at construction. |
+| `IIntegrationEvent` | interface | Marker for an event that crosses a service/bounded-context boundary. Carries `EventId`, `OccurredOn`, `EventVersion` (default 1), `CommunityId` (default null) and `CorrelationId` (default null). |
+| `IntegrationEvent` | abstract record | Convenience base class. Sets `EventId` and `OccurredOn` at construction and has init properties for `EventVersion`, `CommunityId` and `CorrelationId`. |
+| `IntegrationEventNameAttribute` | attribute | Class-only, not inherited. Gives an event its stable wire name. |
+| `IntegrationEventNames` | static class | `For(Type)` and `For<TEvent>()` return the stable name of an event type. |
 | `ICrossDomainEventBus` | interface | Publishes an integration event. The caller does not know whether the event goes to an outbox, broker, or HTTP endpoint. |
 | `IIntegrationEventHandler<TEvent>` | interface | Consumer-side contract for handling a received integration event. |
-| `OutboxMessage` | record | Persisted envelope: event id, CLR event type name, JSON payload, occurrence time, attempts, last error. |
+| `OutboxMessage` | record | Persisted envelope: event id, stable event name, JSON payload, occurrence time, attempts, last error, event version, community id and correlation id. |
 | `IOutboxStore` | interface | Durable store for outbox messages: enqueue, dequeue a batch, mark processed, mark failed. |
 | `OutboxCrossDomainEventBus` | sealed class | `ICrossDomainEventBus` implementation. Serializes the event to JSON and writes an `OutboxMessage`; it does **not** deliver it. |
-| `IIntegrationEventTransport` | interface | Adapter used by the background publisher to actually send an `OutboxMessage` over HTTP, a broker, or another transport. |
+| `IIntegrationEventTransport` | interface | Adapter used by the outbox publisher to send an `OutboxMessage` to a broker, HTTP endpoint or other transport. |
+| `IInboxStore` | interface | Consumer-side idempotency store. `TryBeginAsync(eventId, consumer)` records the event and returns `false` when that consumer already processed it. |
+| `IInboxUnitOfWork` | interface | Transaction that spans the inbox row and the writes of the event handlers: begin, commit, roll back. |
 
-The concrete runtime classes live outside the shared package:
+The RabbitMQ package (`TSQR.Common.Messaging.RabbitMq`) adds:
+
+| Type | Kind | Responsibility |
+|---|---|---|
+| `RabbitMqIntegrationEventTransport` | sealed class | `IIntegrationEventTransport` implementation. Publishes to the exchange `tsqr.integration-events` and requires a broker confirm. Throws `IntegrationEventPublishException` when the broker does not confirm. |
+| `AddTsqrRabbitMqTransport` | extension | Registers the transport from the `RabbitMq` configuration section (`RabbitMqOptions`). |
+| `AddTsqrIntegrationEventConsumer` | extension | Registers the consumer from the `RabbitMq:Consumer` section (`IntegrationEventConsumerOptions`). |
+| `AddIntegrationEventHandler<TEvent, THandler>` | extension | Maps the stable name of `TEvent` to the event type and registers `THandler` as an `IIntegrationEventHandler<TEvent>`. |
+| `IntegrationEventHandlerRegistry` | class | Maps each stable name to one event type. |
+| `IntegrationEventProcessor` | class | Handles one received message: reads it, begins the inbox transaction, calls the handlers, commits, and returns the ack, retry or dead-letter outcome. |
+| `RabbitMqOptions` | options | `Host`, `Port`, `User`, `Password`, `VirtualHost`, `DeclareTopology` (default true). |
+| `IntegrationEventConsumerOptions` | options | `ServiceName`, `DeliveryLimit` (default 5), `PrefetchCount` (default 10). |
+| `RabbitMqTopologyMissingException` | exception | Thrown at start when `DeclareTopology` is false and a required exchange or queue does not exist. |
+
+The concrete runtime classes for each service live in that service:
 
 | Type | Location | Responsibility |
 |---|---|---|
-| `DapperOutboxStore` | `tsqr-tool-lib/Infrastructure` | PostgreSQL implementation of `IOutboxStore`, using the command's `ISqlUnitOfWork` and `OutboxMessages` table. |
-| `OutboxPublisherService` | `tsqr-tool-lib/WebApi` | Background `IHostedService`; polls the outbox every 5 seconds, publishes a batch, and marks rows processed or failed. |
-| `LoggingIntegrationEventTransport` | `tsqr-tool-lib/WebApi` | Placeholder `IIntegrationEventTransport`; logs the event instead of sending it. |
+| `DapperOutboxStore` | each publishing service, Infrastructure | PostgreSQL implementation of `IOutboxStore`, using the command's unit of work and the `OutboxMessages` table. |
+| `OutboxPublisherService` | each publishing service, WebApi | Background `IHostedService`. In tool-lib it polls every 5 seconds, publishes up to 50 rows, and marks them processed or failed. |
+| `DapperInboxStore` and `SqlInboxUnitOfWork` | each consuming service, Infrastructure | PostgreSQL implementations of `IInboxStore` and `IInboxUnitOfWork`. tool-lib writes to `processed_integration_events`. |
+| `ResilientIntegrationEventConsumer` | tool-lib, WebApi | Hosted service that starts the RabbitMQ consumer and retries the start every 5 seconds when it fails. |
+
+### Stable event names and versions
+
+Each integration event has a wire name that does not depend on its CLR type.
+
+- Declare the name with `[IntegrationEventName("...")]` on the event class. The
+  attribute is not inherited, so each concrete event declares its own name.
+- `IntegrationEventNames.For(type)` returns the attribute's name. An event
+  without the attribute falls back to `Type.FullName`, and then to `Type.Name`.
+  The result is cached.
+- The stable name is `OutboxMessage.EventType`. The RabbitMQ transport uses it as
+  the routing key and as the AMQP `type`. The consumer looks up the event type
+  by this name.
+- The code does not enforce a name format. The services use plain names such as
+  `UserRegistered`, `AccountConfirmed` and `MemberJoinedCommunity`, and dotted
+  names for the tool-lib reminders, `tool-library.pickup-due-reminder` and
+  `tool-library.return-reminder`. Pick one convention for new events and keep it.
+- An event without the attribute uses its CLR full name on the wire. Renaming or
+  moving the class then changes the contract. Every event that crosses a service
+  boundary should carry the attribute.
+- Two event types must not share a name. `AddIntegrationEventHandler` throws
+  `InvalidOperationException` when a name is already mapped to a different type.
+
+`IIntegrationEvent.EventVersion` is 1 by default, and `IntegrationEvent` has the
+same default. The version is carried in `OutboxMessage.EventVersion`, in the
+payload, and in the `event-version` AMQP header. The name carries no version
+suffix, and the consumer does not check `EventVersion`: it deserializes the
+payload into the registered type. Give an event a new name when a change breaks
+existing consumers.
+
+### Envelope fields
+
+- `OutboxCrossDomainEventBus` fills `EventVersion`, `CommunityId` and
+  `CorrelationId` from the event. The payload is the event serialized with
+  `JsonSerializerDefaults.Web`. For an event derived from `IntegrationEvent`, the
+  payload also contains `eventVersion`, `communityId` and `correlationId`.
+- `RabbitMqIntegrationEventTransport` sends `EventVersion` as the `event-version`
+  header, `CommunityId` as the `community_id` header when it is set, and
+  `CorrelationId` as the AMQP correlation id. `EventId` is the AMQP `message_id`.
+- The service outbox tables store `EventId`, `EventType`, `Payload` and
+  `OccurredOn` (tool-lib and communities), and also `Attempts` and `LastError`
+  (autheo and identity). No service table stores `EventVersion`, `CommunityId`
+  or `CorrelationId`.
+- The publishers read rows back with only the stored columns. In the current
+  services the transport therefore sends `event-version` as 1, and it sends no
+  `community_id` and no correlation id. The community and correlation values are
+  in the payload JSON only.
 
 ## 3. Class diagram
 
@@ -53,12 +131,28 @@ classDiagram
         <<interface>>
         +Guid EventId
         +DateTime OccurredOn
+        +int EventVersion
+        +Nullable~int~ CommunityId
+        +string CorrelationId
     }
 
     class IntegrationEvent {
         <<abstract>>
         +Guid EventId
         +DateTime OccurredOn
+        +int EventVersion
+        +Nullable~int~ CommunityId
+        +string CorrelationId
+    }
+
+    class IntegrationEventNameAttribute {
+        <<attribute>>
+        +string Name
+    }
+
+    class IntegrationEventNames {
+        <<static>>
+        +For(Type eventType) string
     }
 
     class ICrossDomainEventBus {
@@ -79,6 +173,9 @@ classDiagram
         +DateTime OccurredOn
         +int Attempts
         +string LastError
+        +int EventVersion
+        +Nullable~int~ CommunityId
+        +string CorrelationId
     }
 
     class IOutboxStore {
@@ -94,18 +191,46 @@ classDiagram
         +PublishAsync(OutboxMessage message, CancellationToken cancellationToken) Task
     }
 
+    class RabbitMqIntegrationEventTransport {
+        <<sealed>>
+        +PublishAsync(OutboxMessage message, CancellationToken cancellationToken) Task
+    }
+
     class OutboxCrossDomainEventBus {
         <<sealed>>
         +PublishAsync(TEvent integrationEvent, CancellationToken cancellationToken) Task
     }
 
+    class IInboxStore {
+        <<interface>>
+        +TryBeginAsync(Guid eventId, string consumer, CancellationToken cancellationToken) Task~bool~
+    }
+
+    class IInboxUnitOfWork {
+        <<interface>>
+        +BeginAsync(CancellationToken cancellationToken) Task
+        +CommitAsync(CancellationToken cancellationToken) Task
+        +RollbackAsync(CancellationToken cancellationToken) Task
+    }
+
+    class IntegrationEventProcessor {
+        <<sealed>>
+        +ProcessAsync(IncomingIntegrationEvent message, CancellationToken cancellationToken) Task~IntegrationEventConsumeOutcome~
+    }
+
     IIntegrationEvent <|.. IntegrationEvent
+    IntegrationEventNames ..> IntegrationEventNameAttribute : reads
+    IntegrationEventNames ..> IIntegrationEvent : names
     ICrossDomainEventBus <|.. OutboxCrossDomainEventBus
     OutboxCrossDomainEventBus --> IOutboxStore : enqueue
+    OutboxCrossDomainEventBus ..> IntegrationEventNames : stable name
     OutboxCrossDomainEventBus ..> OutboxMessage : creates
     IOutboxStore ..> OutboxMessage : persists
+    IIntegrationEventTransport <|.. RabbitMqIntegrationEventTransport
     IIntegrationEventTransport ..> OutboxMessage : delivers
-    IIntegrationEventHandler~TEvent~ ..> IIntegrationEvent : handles
+    IntegrationEventProcessor --> IInboxStore : TryBeginAsync
+    IntegrationEventProcessor --> IInboxUnitOfWork : transaction
+    IntegrationEventProcessor ..> IIntegrationEventHandler~TEvent~ : invokes
 ```
 
 ## 4. Architectural view
@@ -117,7 +242,8 @@ The important detail is that two different event systems exist side by side:
    in-transaction handler can participate in the same transaction.
 2. **Integration events** (`TSQR.Common.Messaging`) are cross-service. They are
    written to the outbox in the command transaction and delivered later by a
-   background publisher.
+   background publisher. A consuming service receives them through the RabbitMQ
+   consumer and records each one in its inbox.
 
 ```mermaid
 flowchart TB
@@ -128,6 +254,12 @@ flowchart TB
         C_TRANSPORT["IIntegrationEventTransport"]
         C_EVENT["IIntegrationEvent / IntegrationEvent"]
         C_HANDLER["IIntegrationEventHandler&lt;TEvent&gt;"]
+        C_INBOX["IInboxStore / IInboxUnitOfWork"]
+    end
+
+    subgraph RmqPkg["TSQR.Common.Messaging.RabbitMq (shared NuGet package)"]
+        R_TRANSPORT["RabbitMqIntegrationEventTransport"]
+        R_PROC["IntegrationEventProcessor"]
     end
 
     subgraph ToolLib["tsqr-tool-lib process"]
@@ -135,16 +267,15 @@ flowchart TB
         ORCH["DomainEventOrchestrator"]
         AGG["Aggregate"]
         REPO["Repository"]
-        PROD["Integration-event producer<br/>(not wired yet)"]
+        PROD["In-transaction domain-event handler<br/>(producer)"]
         STORE["DapperOutboxStore"]
         PUB["OutboxPublisherService"]
-        LOG["LoggingIntegrationEventTransport"]
+        CONS["Consumer handlers"]
     end
 
-    DB[("PostgreSQL<br/>aggregate tables + OutboxMessages")]
-    BROKER["HTTP client / broker / message bus"]
-    OTHER["Other TSQR service"]
-    CONSUMER["Consumer handler"]
+    DB[("PostgreSQL<br/>aggregate tables, OutboxMessages,<br/>inbox table")]
+    BROKER["RabbitMQ exchange<br/>tsqr.integration-events"]
+    QUEUE["Consumer queue<br/>S.integration-events"]
 
     API --> AGG
     AGG --> REPO
@@ -160,28 +291,21 @@ flowchart TB
     STORE -->|"INSERT ... ON CONFLICT"| DB
     PUB -->|"DequeueAsync / Mark*"| STORE
     PUB -->|"PublishAsync(message)"| C_TRANSPORT
-    C_TRANSPORT -.->|"implemented by"| LOG
-    LOG -.->|"replace with real transport"| BROKER
-    BROKER --> OTHER
-    OTHER --> C_HANDLER
-    C_HANDLER --> CONSUMER
+    C_TRANSPORT -.->|"implemented by"| R_TRANSPORT
+    R_TRANSPORT -->|"publish, broker confirm"| BROKER
+    BROKER -->|"routing key = event name"| QUEUE
+    QUEUE --> R_PROC
+    R_PROC -->|"TryBeginAsync, handlers, commit, then ack"| C_INBOX
+    R_PROC -->|"invoke"| CONS
+    CONS -.->|"implements"| C_HANDLER
     C_EVENT -.->|"payload contract"| C_OUTBOX
 ```
 
-### Why the producer is marked "not wired yet"
-
-The runtime infrastructure is registered in `tsqr-tool-lib`, but no production
-code currently calls `ICrossDomainEventBus.PublishAsync` and no concrete
-`IIntegrationEvent` record exists outside the unit test. The outbox table is
-therefore present and the publisher is healthy, but it has nothing to deliver.
-The diagram shows the intended producer seam; adding a domain-event handler that
-publishes an integration event is the remaining wiring step.
-
 ## 5. Sequence diagram
 
-The producer and consumer legs show the intended end-to-end path. The only
-transport in the tree today is the logging placeholder, so no external service
-actually receives the event yet.
+The producer leg writes the outbox in the command transaction. The delivery leg
+publishes through the RabbitMQ transport and is acknowledged by the consumer
+after its inbox transaction commits.
 
 ```mermaid
 sequenceDiagram
@@ -194,8 +318,9 @@ sequenceDiagram
     participant STORE as DapperOutboxStore
     participant DB as PostgreSQL
     participant PUB as OutboxPublisherService
-    participant TR as IIntegrationEventTransport
-    participant SVC as Consumer service
+    participant TR as RabbitMqIntegrationEventTransport
+    participant BRK as RabbitMQ
+    participant SVC as IntegrationEventProcessor
 
     rect rgb(235, 245, 255)
     Note over API,DB: Phase 1 - command transaction (atomic)
@@ -215,13 +340,24 @@ sequenceDiagram
 
     rect rgb(235, 255, 235)
     Note over PUB,SVC: Phase 2 - background delivery (at-least-once)
-    loop Every 5 seconds, batch of 50
+    loop Every 5 seconds in tool-lib, batch of 50
         PUB->>STORE: DequeueAsync(50)
         STORE->>DB: SELECT unprocessed and due rows
         DB-->>STORE: OutboxMessage list
         PUB->>TR: PublishAsync(message)
-        TR->>SVC: Event over HTTP / broker
-        SVC->>SVC: Deduplicate by EventId and handle idempotently
+        TR->>BRK: Publish (message_id = EventId, type = EventName)
+        BRK-->>TR: Confirm
+        BRK->>SVC: Deliver from S.integration-events
+        SVC->>DB: Inbox TryBeginAsync(EventId, ServiceName) in a transaction
+        alt Not yet processed and handlers succeed
+            SVC->>DB: Handler writes and COMMIT
+            SVC->>BRK: Ack
+        else Already in the inbox
+            SVC->>BRK: Ack, no handler call
+        else Handler or commit fails
+            SVC->>DB: ROLLBACK
+            SVC->>BRK: Reject with requeue, up to DeliveryLimit then DLQ
+        end
         alt Delivery succeeds
             TR-->>PUB: Ack
             PUB->>STORE: MarkProcessedAsync(EventId)
@@ -244,25 +380,31 @@ sequenceDiagram
    `ICrossDomainEventBus.PublishAsync`.
 4. `OutboxCrossDomainEventBus` serializes the event with
    `JsonSerializerDefaults.Web` and creates an `OutboxMessage`. `EventType` is
-   the event's CLR full name; `Payload` is JSON.
+   the stable name from `IntegrationEventNames.For`; `Payload` is JSON.
 5. `DapperOutboxStore.EnqueueAsync` inserts the row through the same
    `ISqlUnitOfWork`/transaction as the aggregate writes. The insert uses
    `ON CONFLICT (EventId) DO NOTHING`, so re-enqueuing the same event is safe.
 6. The orchestrator commits. The aggregate change and the outbox row are now
    durable together; if the command rolls back, neither exists.
-7. `OutboxPublisherService` wakes up every 5 seconds, takes up to 50 rows whose
-   `ProcessedOn` is null and whose `NextAttemptOn` is due, and publishes them
-   sequentially.
+7. In tool-lib, `OutboxPublisherService` wakes up every 5 seconds, takes up to
+   50 rows whose `ProcessedOn` is null and whose `NextAttemptOn` is due, and
+   publishes them sequentially.
 8. On success, `MarkProcessedAsync` sets `ProcessedOn`. On failure,
    `MarkFailedAsync` increments `Attempts`, records `LastError`, and schedules
    the next attempt with `LEAST(Attempts + 1, 10) * 30 seconds` (30 seconds up
    to 5 minutes).
-9. The transport delivers the event to another TSQR service. That consumer is
-   expected to deduplicate by `EventId` and handle the event idempotently.
+9. The RabbitMQ transport publishes the message to `tsqr.integration-events` and
+   waits for the broker confirm. The routing key and the AMQP `type` are the
+   stable name, and the AMQP `message_id` is the `EventId`.
+10. The consuming service's `IntegrationEventProcessor` begins a transaction,
+    calls `IInboxStore.TryBeginAsync(EventId, ServiceName)`, calls the handlers
+    registered for the name, commits, and then acks. A message that the inbox
+    already holds is acked without calling a handler.
 
 Delivery is **at-least-once**, not exactly-once. A duplicate can occur if the
 transport succeeds but the `ProcessedOn` update or its commit fails afterward.
-That is why `EventId` is part of the contract.
+The consumer's inbox makes the redelivery a no-op, which is why `EventId` is
+part of the contract.
 
 ## 6. Problems these classes solve in TSQR
 
@@ -279,10 +421,10 @@ service directly from a command handler creates the classic dual-write problem.
 | **Ghost events** | The outbox row is rolled back with the command if the aggregate write fails. | A failed loan cannot still produce a "loan created" notification. |
 | **Temporary transport failure** | `MarkFailedAsync` records the error and schedules a retry; the event stays durable. | A notification service or broker being down does not lose the business event. |
 | **Service coupling** | Producers depend on `ICrossDomainEventBus`; consumers depend on `IIntegrationEventHandler<T>`. Neither side knows the other's URL or implementation. | Tool-lib can publish without taking a runtime dependency on support/identity/communities. |
-| **Transport changes** | `IIntegrationEventTransport` isolates the actual delivery mechanism. | Start with logging, later replace it with HTTP or a broker without changing command handlers. |
-| **Duplicate delivery** | `EventId` is stable; the producer insert is idempotent; consumers are expected to deduplicate. | Retries after a timeout or crash are safe once the consumer-side inbox is added. |
-| **Auditability / replay** | The full JSON payload, type, occurrence time, attempts, and last error are persisted. | An operator can inspect what was produced and why delivery failed; a replay tool can be added later. |
-| **Testability** | `IOutboxStore` and `IIntegrationEventTransport` are small interfaces. | The outbox bus can be unit-tested without a database or broker (there is already such a test). |
+| **Transport changes** | `IIntegrationEventTransport` isolates the delivery mechanism. The RabbitMQ transport is one implementation. | Another transport can replace it without changing command handlers. |
+| **Duplicate delivery** | `EventId` is the AMQP `message_id` and the inbox key. The consumer records each event in the same transaction as the handler writes. | A redelivery after a timeout or crash is acked without a second side effect. |
+| **Auditability / replay** | The full JSON payload, type, occurrence time, attempts, and last error are persisted in the publishing service's `OutboxMessages` table. | An operator can inspect what was produced and why delivery failed; a replay tool can be added later. |
+| **Testability** | `IOutboxStore`, `IInboxStore` and `IIntegrationEventTransport` are small interfaces. | The outbox bus can be unit-tested without a database or broker (there is already such a test). |
 
 ### When to use which event type
 
@@ -303,86 +445,135 @@ is still open — normally from an in-transaction domain-event handler. A
 post-commit handler runs after the commit; enqueueing there is not atomic with
 the aggregate write and should only be used for best-effort work.
 
+### Created events
+
+Raise a created integration event only after the aggregate has its database id.
+
+- Why: a domain event raised in the aggregate's factory, before the row is
+  inserted, can carry an id that is not assigned yet. `ReservationCreatedDomainEvent`
+  is raised from `Reservation.Create` in tool-lib, and the audit finding D-8 in
+  `tsqr-domain/thegoodandthebad-v3.5.md` records `ReservationCreated.ReservationId = 0`.
+  A consumer then receives a reference that points to nothing.
+- How to comply, either:
+  - publish from an in-transaction handler that runs after the repository has
+    assigned the id, and put the id in the payload at that point; or
+  - use an id that the client or the aggregate generates at construction (for
+    example a `Guid`), so the id exists before the insert.
+- Do not put a zero or default id in a payload.
+
+This rule applies to new and changed events. It is not a claim that the existing
+events already follow it.
+
 ## 7. Current state in the TSQR stack
 
-- `tsqr-tool-lib` is the only service currently wired to the messaging
-  contracts.
-- `Program.cs` registers:
-  - `IOutboxStore` → `DapperOutboxStore`
-  - `ICrossDomainEventBus` → `OutboxCrossDomainEventBus`
-  - `IIntegrationEventTransport` → `LoggingIntegrationEventTransport`
-  - `OutboxPublisherService` as a hosted service
-- The `OutboxMessages` table and its pending index exist in
-  `tsqr-deploy/infra/02-tool-library.sql` and the tool-lib Docker init script.
-- The publisher is running and the table currently has no pending rows.
-- There are no concrete production integration events, no producer call site,
-  and no consumer `IIntegrationEventHandler<T>` implementation yet.
+- `tsqr-tool-lib`, `tsqr-autheo`, `tsqr-identity` and `tsqr-communities` each
+  register `IOutboxStore` (`DapperOutboxStore`) and `ICrossDomainEventBus`
+  (`OutboxCrossDomainEventBus`), and each runs an `OutboxPublisherService`.
+- In all four services the RabbitMQ transport and the consumer are registered
+  only when `RabbitMq:Host` is set. Without that setting no transport is
+  registered. In `tsqr-tool-lib` the publisher runs regardless; in the other three
+  services it is registered in the same `RabbitMq:Host` block.
+- The transport is registered by `AddTsqrRabbitMqTransport`. The consumer is registered with `AddTsqrIntegrationEventConsumer` and
+  `AddIntegrationEventHandler<TEvent, THandler>` in:
+  - `tsqr-tool-lib`: `UserRegistered`, `UserNameChanged`.
+  - `tsqr-autheo`: `UserRegistered`, `UserNameChanged`, `UserEmailChanged`,
+    `MemberJoinedCommunity`, `MemberLeftCommunity`.
+  - `tsqr-identity`: `AccountConfirmed`, `UserEmailChangeRejected`.
+  - `tsqr-communities` publishes `MemberJoinedCommunity` and
+    `MemberLeftCommunity` and does not consume any event.
+- `tsqr-tool-lib` publishes `tool-library.pickup-due-reminder` and
+  `tool-library.return-reminder` from in-transaction domain-event handlers
+  (`PickupDueReminderOutboxHandler`, `ReturnReminderOutboxHandler`) and sets
+  `CommunityId` on them.
+- Each service keeps its own copy of the event records it sends or receives.
+  `UserRegistered` exists in autheo, identity and tool-lib, for example. The
+  name and the payload shape must agree by convention.
 - The domain-event pipeline is active and separate; it handles in-process
   aggregate side effects such as inventory reservations and queue promotion.
 
-This means the outbox is currently a **ready seam**, not a working
-cross-service message flow. The unit test
-`OutboxCrossDomainEventBusTests` verifies serialization and enqueueing, but no
-integration test exercises a real transport and consumer.
-
 ## 8. Design notes and current limitations
 
-- **At-least-once, not exactly-once.** Consumers must deduplicate by `EventId`.
+- **At-least-once, not exactly-once.** The RabbitMQ consumer deduplicates by
+  `EventId` through its inbox. Any other consumer must deduplicate itself.
 - **No strict ordering.** Messages are selected by `OccurredOn`, but a retry
   delays one message while later messages can proceed. Do not rely on global or
   per-aggregate ordering.
-- **No dead-letter queue.** After `Attempts` reaches 10, the retry interval
-  stays at 5 minutes and the message is retried indefinitely. A poison message
-  needs operational handling.
-- **No inbox/deduplication table.** `EventId` is available, but each consumer
-  must implement its own idempotency store.
-- **Publisher holds a transaction open during transport.** The current
-  `OutboxPublisherService` reads a batch, calls the transport, then commits the
-  processed/failed markers in one unit of work. That is fine for the logging
-  placeholder, but a slow HTTP/broker call would hold a database transaction
-  open. For production, consider a claim/lease column or separate read/update
-  transactions.
-- **No cleanup of processed rows.** `OutboxMessages` grows until a retention
-  job is added.
-- **`EventType` is a CLR full name.** Renaming or moving an event class is a
-  breaking wire change. There is no schema-version field, so payload changes
-  must be backward compatible.
-- **No correlation/causation/tenant fields in the envelope.** A community id or
-  correlation id currently has to live in the event payload.
-- **No shared concrete-event contract project yet.** `TSQR.Common` contains the
-  base contract, but concrete integration events still need a shared assembly
-  that both producer and consumer can reference without depending on each
-  other's service project.
-- **Transport is a placeholder.** `LoggingIntegrationEventTransport` only logs;
-  no other service receives events today.
+- **No dead-letter in the outbox.** After `Attempts` reaches 10, the retry
+  interval stays at 5 minutes and the message is retried indefinitely. A poison
+  message needs operational handling. The broker dead-letter queue applies only
+  to consumers (see below).
+- **Consumer dead-letter.** A message with an invalid `message_id`, an unregistered
+  event name or an unreadable body goes to the dead-letter queue
+  (`S.integration-events.dlq`) at once. A handler or commit failure is rejected
+  with requeue and redelivered up to `DeliveryLimit` times, then dead-lettered.
+  Changing `DeliveryLimit` on an existing queue requires recreating the queue.
+- **Inbox and outbox grow.** No code in the current services deletes the
+  `OutboxMessages` rows or the inbox rows. A retention job is still needed.
+- **No claim or lock on outbox rows.** The dequeue queries in tool-lib and autheo
+  take no row lock, so two publisher instances can send the same message.
+  Consumers deduplicate by `EventId`.
+- **Slow transport delays the markers.** The publisher writes the processed and
+  failed markers of a batch at the end of the batch, after all transport calls.
+  A slow broker call delays the markers for the rest of the batch.
+- **Envelope fields are not stored.** `EventVersion`, `CommunityId` and
+  `CorrelationId` are not in the service outbox tables, so the transport sends
+  `event-version` 1 and no `community_id` or correlation id from the services.
+  The values are in the payload JSON. See [Envelope fields](#envelope-fields).
+- **The `event-version` header is not a version check.** Consumers do not read it.
+- **No shared concrete-event contract project.** `TSQR.Common` contains the base
+  contract, but each service keeps its own copy of the records it uses. A shared
+  assembly would let producer and consumer reference one definition.
+- **Topology depends on configuration.** With `RabbitMq:DeclareTopology` false, the
+  broker must already have the exchange, the queues and the bindings for each
+  handler name. The consumer cannot detect a missing binding.
 
 ## 9. Adding a real integration event
 
-1. Define a record that inherits `IntegrationEvent` with a stable name.
+1. Define a record that inherits `IntegrationEvent` and carries
+   `[IntegrationEventName("...")]` with a name no other event uses.
 2. Publish it from an in-transaction domain-event handler through
-   `ICrossDomainEventBus`.
-3. Implement `IIntegrationEventTransport` for the chosen HTTP/broker mechanism
-   and replace the logging registration.
-4. On the consumer side, deserialize by `EventType`, resolve
-   `IIntegrationEventHandler<TEvent>`, and deduplicate by `EventId`.
-5. Add an inbox/processed-events table so a redelivery cannot apply the same
-   side effect twice.
-6. Add a failure/dead-letter policy and an outbox retention job.
+   `ICrossDomainEventBus`, following the created-event rule in section 6.
+3. In each consuming service, register the consumer and its handler:
+   `AddTsqrIntegrationEventConsumer`, `AddIntegrationEventHandler<TEvent, THandler>`,
+   `IInboxStore` and `IInboxUnitOfWork`. Set `RabbitMq:Consumer:ServiceName`.
+4. Write the handler's side effects through the same unit of work as the inbox,
+   so the inbox row and the side effect commit together.
+5. Create the consumer's inbox table in the service's schema, with a primary key
+   on `(event_id, consumer)`. Add the change as an idempotent, additive script
+   under `tsqr-deploy/infra/` and to the upgrade list in `tsqr-deploy/README.md`.
+6. Add a retention job for the outbox and the inbox, and decide how a poison
+   message is handled operationally.
 
 ## 10. File reference
 
 | Path | Role |
 |---|---|
 | `tsqr-common/src/TSQR.Common/Messaging/IIntegrationEvent.cs` | Event contract and `IntegrationEvent` base record. |
+| `tsqr-common/src/TSQR.Common/Messaging/IntegrationEventNameAttribute.cs` | Stable wire name attribute. |
+| `tsqr-common/src/TSQR.Common/Messaging/IntegrationEventNames.cs` | Name lookup with the `FullName` and `Name` fallbacks. |
 | `tsqr-common/src/TSQR.Common/Messaging/ICrossDomainEventBus.cs` | Publisher and consumer handler contracts. |
 | `tsqr-common/src/TSQR.Common/Messaging/OutboxMessage.cs` | Persisted event envelope. |
 | `tsqr-common/src/TSQR.Common/Messaging/IOutboxStore.cs` | Durable outbox store contract. |
 | `tsqr-common/src/TSQR.Common/Messaging/OutboxCrossDomainEventBus.cs` | Serializes events and enqueues them. |
 | `tsqr-common/src/TSQR.Common/Messaging/IIntegrationEventTransport.cs` | Transport adapter contract. |
+| `tsqr-common/src/TSQR.Common/Messaging/IInboxStore.cs` | Consumer idempotency store contract. |
+| `tsqr-common/src/TSQR.Common/Messaging/IInboxUnitOfWork.cs` | Transaction contract for the inbox and the handlers. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/RabbitMqIntegrationEventTransport.cs` | RabbitMQ publisher transport. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/RabbitMqServiceCollectionExtensions.cs` | `AddTsqrRabbitMqTransport`. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/IntegrationEventConsumerServiceCollectionExtensions.cs` | `AddTsqrIntegrationEventConsumer` and `AddIntegrationEventHandler`. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/IntegrationEventProcessor.cs` | Inbox transaction, handler invocation and the ack, retry or dead-letter outcome. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/IntegrationEventHandlerRegistry.cs` | Stable name to event type mapping. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/RabbitMqOptions.cs` | Broker connection options. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/IntegrationEventConsumerOptions.cs` | Consumer service name, delivery limit and prefetch. |
+| `tsqr-common/src/TSQR.Common.Messaging.RabbitMq/README.md` | Package setup, topology, delivery guarantees and an inbox example. |
 | `tsqr-tool-lib/src/TSQR.ToolLibrary.Infrastructure/Persistence/Relational/Dapper/Outbox/DapperOutboxStore.cs` | PostgreSQL outbox store. |
+| `tsqr-tool-lib/src/TSQR.ToolLibrary.Infrastructure/Persistence/Relational/Dapper/Inbox/DapperInboxStore.cs` | PostgreSQL inbox store (`processed_integration_events`). |
+| `tsqr-tool-lib/src/TSQR.ToolLibrary.Infrastructure/Persistence/Relational/Dapper/Inbox/SqlInboxUnitOfWork.cs` | Inbox transaction over the SQL unit of work. |
 | `tsqr-tool-lib/src/TSQR.ToolLibrary.WebApi/Messaging/OutboxPublisherService.cs` | Background publisher loop. |
-| `tsqr-tool-lib/src/TSQR.ToolLibrary.WebApi/Messaging/LoggingIntegrationEventTransport.cs` | Current placeholder transport. |
-| `tsqr-tool-lib/src/TSQR.ToolLibrary.WebApi/Program.cs` | DI registration. |
+| `tsqr-tool-lib/src/TSQR.ToolLibrary.WebApi/Messaging/ResilientIntegrationEventConsumer.cs` | Hosted consumer for tool-lib. |
+| `tsqr-tool-lib/src/TSQR.ToolLibrary.Application/Events/PickupDueReminderOutboxHandler.cs` | Producer for `tool-library.pickup-due-reminder`. |
+| `tsqr-tool-lib/src/TSQR.ToolLibrary.WebApi/Program.cs` | DI registration, including the transport and consumer. |
 | `tsqr-deploy/infra/02-tool-library.sql` | `OutboxMessages` schema and pending index. |
+| `tsqr-deploy/infra/12-tool-library-outbox.sql` | Retrofit of the `OutboxMessages` table and pending index. |
 | `tsqr-tool-lib/tests/unit-tests/TSQR.ToolLibrary.Domain.UnitTests/OutboxCrossDomainEventBusTests.cs` | Serialization/enqueue test. |
 | `tsqr-tool-lib/src/TSQR.ToolLibrary.Application/DomainEventOrchestrator.cs` | In-process domain-event dispatch and commit ordering. |
