@@ -469,10 +469,12 @@ events already follow it.
 - `tsqr-tool-lib`, `tsqr-autheo`, `tsqr-identity` and `tsqr-communities` each
   register `IOutboxStore` (`DapperOutboxStore`) and `ICrossDomainEventBus`
   (`OutboxCrossDomainEventBus`), and each runs an `OutboxPublisherService`.
-- In all four services the RabbitMQ transport and the consumer are registered
-  only when `RabbitMq:Host` is set. Without that setting no transport is
-  registered. In `tsqr-tool-lib` the publisher runs regardless; in the other three
-  services it is registered in the same `RabbitMq:Host` block.
+- In all four services the RabbitMQ transport is registered only when
+  `RabbitMq:Host` is set. Without that setting no transport is registered. In
+  `tsqr-tool-lib` the publisher runs regardless; in the other three services it is
+  registered in the same `RabbitMq:Host` block. The consumer is registered the
+  same way in `tsqr-tool-lib`, `tsqr-autheo` and `tsqr-identity` only.
+  `tsqr-communities` registers no consumer and no inbox store.
 - The transport is registered by `AddTsqrRabbitMqTransport`. The consumer is registered with `AddTsqrIntegrationEventConsumer` and
   `AddIntegrationEventHandler<TEvent, THandler>` in:
   - `tsqr-tool-lib`: `UserRegistered`, `UserNameChanged`.
@@ -512,9 +514,11 @@ events already follow it.
 - **No claim or lock on outbox rows.** The dequeue queries in tool-lib and autheo
   take no row lock, so two publisher instances can send the same message.
   Consumers deduplicate by `EventId`.
-- **Slow transport delays the markers.** The publisher writes the processed and
-  failed markers of a batch at the end of the batch, after all transport calls.
-  A slow broker call delays the markers for the rest of the batch.
+- **Markers commit once per batch.** The publisher marks each row processed or
+  failed right after its transport call, but commits all markers once at the end
+  of the batch. A slow broker call therefore holds that transaction open, and a
+  crash before the commit resends every message published in the batch. Consumers
+  absorb the resends through the inbox.
 - **Envelope fields are not stored.** `EventVersion`, `CommunityId` and
   `CorrelationId` are not in the service outbox tables, so the transport sends
   `event-version` 1 and no `community_id` or correlation id from the services.
