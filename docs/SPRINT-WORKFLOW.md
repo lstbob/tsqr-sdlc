@@ -361,6 +361,23 @@ Use `move` to the current sprint. The destination must have room, and no cascade
 
 If there is no room, defer something first or wait for the next sprint.
 
+### The current sprint is delivered early
+
+If all issues of the current sprint are `Done` before its end date, fill the sprint again up to 40 SP.
+
+1. Show the free capacity and the open issues of the next sprint:
+   ```bash
+   ./scripts/sprint status
+   ```
+2. Choose the issues in priority order (P0, P1, P2), then in board order. Skip an issue that does not fit the free capacity. Skip an issue that a dependency or a wait blocks in the current sprint.
+3. If the next sprint has no eligible issue, choose from the sprint after it.
+4. Move each issue. Do a dry run first:
+   ```bash
+   ./scripts/sprint move <repo>#<num> --to <current-sprint>
+   ./scripts/sprint move <repo>#<num> --to <current-sprint> --apply
+   ```
+5. Update the README tables (section 12).
+
 ### A sprint ends with unfinished work
 
 Defer the unfinished item; later sprints shift automatically:
