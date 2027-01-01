@@ -45,6 +45,7 @@ Backlog → In progress → In review → Ready For QA → In QA → Done
 - An issue cannot skip **In review** → move there once you open a PR
 - **Done** means the code is merged, the feature works, and no follow-up is needed from this sprint
 - If work isn't finished by sprint end, move it back to **Backlog** (don't carry over)
+- If all issues of the current sprint are **Done** before its end date, pull open issues from the next sprint into it, up to the 40 SP capacity. Take them in priority order, then in board order. Skip an issue that does not fit or that a dependency blocks. If the next sprint has no eligible issue, use the sprint after it. See `docs/SPRINT-WORKFLOW.md`, "The current sprint is delivered early".
 
 ---
 
